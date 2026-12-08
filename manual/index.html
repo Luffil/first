@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>지점 업무 매뉴얼</title>
+<meta name="claude:search" content="지점 실무자를 위한 업무 매뉴얼로 회계·지출 증빙, 입소 계약, 근로계약 방법을 단계별 카드로 정리했습니다. 검색창으로 원하는 내용을 찾고, 계약기간 계산기로 단기에서 정기로 바뀔 때 계약 종료일을 바로 계산할 수 있습니다. 확인이 필요한 질문 목록과 메모 칸이 있는 사내 업무 안내서입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 친절한 사내 안내서. 처음 온 사람도 따라 할 수 있게, 짧은 문장과 번호 단계.
+   IDEA: 사무실 벽에 붙은 업무 안내 카드철 — 항목마다 상태 도장(확정/확인 필요/작성 예정).
+   PICTURE: 맨 위의 검색창과 목차, 그리고 실제로 쓰는 계약기간 계산기.
+   COLOUR and TYPE: ice #dff1f7 바탕, ink #06222e 글자, 강조는 hot pink #ff2e7e 하나. Space Grotesk(숫자) + Noto Sans KR.
+   LAYOUT: 머리띠 → 고정 목차 → 섹션별 카드. 600px 아래는 한 줄로 쌓기. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3141);--ink:light-dark(#06222e,#e4f3f8);
+--mute:light-dark(#4b6470,#9fbac4);--line:light-dark(#c9e2ea,#1d4a5b);--card:light-dark(#ffffff,#0a2a38);
+--pink:#ff2e7e;--pinkt:light-dark(#c8105a,#ff6fa4);--soft:light-dark(#f3fafc,#08283a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.65 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1040px;margin:0 auto}
+html{scroll-padding-top:72px}
+h1,h2,h3{line-height:1.2;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5vw,48px);font-weight:700;letter-spacing:-.02em}
+h2{font-size:28px;font-weight:700;margin:0 0 6px}
+h3{font-size:20px;font-weight:700}
+.num{font-family:"Space Grotesk","Noto Sans KR",sans-serif}
+header{background:var(--ice)}
+.lead{font-size:18px;color:var(--mute);margin:12px 0 22px;max-width:640px}
+.search{display:flex;gap:8px;max-width:640px}
+.search input{flex:1;font:inherit;font-size:17px;padding:12px 16px;min-height:52px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink)}
+.search input:focus{outline:3px solid var(--pink);outline-offset:2px}
+.hint{font-size:14px;color:var(--mute);margin-top:10px}
+.legend{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:18px;font-size:14px}
+nav.toc{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.toc .scroll{display:flex;gap:4px;padding:8px max(5vw,16px);max-width:1140px;margin:0 auto}
+nav.toc a{flex:none;color:var(--ink);text-decoration:none;padding:10px 14px;border-radius:10px;font-weight:500;font-size:15px;min-height:44px;display:flex;align-items:center}
+nav.toc a:hover,nav.toc a:focus-visible{background:var(--ice);outline:none}
+.scroll{overflow-x:auto}
+section.sec{padding:40px 0 8px}
+.sec>p.sdesc{color:var(--mute);margin:0 0 18px}
+article{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px clamp(16px,3vw,28px);margin:0 0 16px}
+.ahead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:6px}
+.badge{font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap;border:1.5px solid}
+.b-ok{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.b-check{color:var(--pinkt);border-color:var(--pink)}
+.b-draft{color:var(--mute);border-style:dashed;border-color:var(--mute)}
+.when{color:var(--mute);margin:4px 0 12px}
+.label{font-weight:700;margin:16px 0 6px;font-size:15px}
+ol.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+ol.steps li{counter-increment:s;position:relative;padding:6px 0 6px 44px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:6px;width:30px;height:30px;border-radius:50%;background:var(--ice);color:var(--ink);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
+ul.plain{margin:0;padding-left:1.2em}ul.plain li{margin:3px 0}
+.warn{background:var(--soft);border-left:4px solid var(--pink);border-radius:8px;padding:10px 14px;margin-top:14px}
+.warn p{margin:3px 0}
+.src{font-size:13.5px;color:var(--mute);margin-top:14px}
+table{border-collapse:collapse;width:100%;margin:8px 0;font-size:15.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;background:var(--soft)}
+b{font-weight:700}mark{background:none;color:var(--pinkt);font-weight:700}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px;background:var(--ice);border-radius:16px;padding:22px clamp(16px,3vw,28px);margin:14px 0 4px}
+.calc label{display:block;font-weight:500;font-size:15px;margin:0 0 4px}
+.calc input,.calc select{font:inherit;font-size:16px;width:100%;min-height:46px;padding:8px 12px;border:1.5px solid var(--ink);border-radius:10px;background:var(--bg);color:var(--ink);margin-bottom:14px}
+.calc input:focus,.calc select:focus,button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.res{background:var(--bg);border-radius:12px;padding:16px 18px}
+.res .big{font-size:clamp(22px,3.4vw,30px);font-weight:700;line-height:1.25;white-space:nowrap}
+.res .row{padding:8px 0;border-bottom:1px solid var(--line)}.res .row:last-child{border:0}
+.res .k{font-size:14px;color:var(--mute)}
+button.btn{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+pre{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:14px;white-space:pre-wrap;font:15px/1.6 "Noto Sans KR",sans-serif;margin:8px 0}
+textarea{font:inherit;width:100%;min-height:130px;padding:12px;border:1.5px solid var(--ink);border-radius:10px;background:var(--bg);color:var(--ink)}
+.chk li{list-style:none;margin-left:-1.2em}.chk input{width:20px;height:20px;vertical-align:-4px;margin-right:8px;accent-color:var(--pink)}
+.empty{padding:30px 0;color:var(--mute);display:none}
+footer{background:var(--ice);margin-top:40px;font-size:14.5px;color:var(--mute)}
+.hide{display:none!important}
+@media(max-width:600px){.calc{grid-template-columns:1fr}table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;font-weight:700;white-space:normal}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){article{transition:box-shadow .2s}article:target{box-shadow:0 0 0 3px var(--pink)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <h1>우리 지점 업무 매뉴얼</h1>
+    <p class="lead">회계·지출, 입소 계약, 근로계약을 처음 하는 사람도 그대로 따라 할 수 있게 정리했습니다. 말로만 전해지던 방법을 여기에 모읍니다.</p>
+    <form class="search" id="sf" role="search">
+      <input id="q" type="search" placeholder="무엇을 찾나요? 예: 쿠팡, 현금영수증, 보증금" aria-label="매뉴얼 검색" autocomplete="off">
+    </form>
+    <div class="hint">검색하면 관련 카드만 남습니다. 지우면 전체가 다시 보여요.</div>
+    <div class="legend">
+      <span><span class="badge b-ok">확정</span> 그대로 하면 됩니다</span>
+      <span><span class="badge b-check">확인 필요</span> 대부분 맞지만 세부 확인 중</span>
+      <span><span class="badge b-draft">작성 예정</span> 틀만 잡아둔 항목</span>
+    </div>
+  </div>
+</header>
+<nav class="toc" aria-label="목차"><div class="scroll" id="toc"></div></nav>
+<main class="wrap" style="padding:0 max(5vw,16px)">
+  <div id="content"></div>
+  <p class="empty" id="empty">찾는 내용이 아직 없습니다. 아래 ‘추가할 내용 메모’에 적어두면 다음에 매뉴얼에 넣을게요.</p>
+
+  <section class="sec" id="memo">
+    <h2>추가할 내용 메모</h2>
+    <p class="sdesc">업무하다가 새로 알게 된 것, 누군가에게 들은 방법을 바로 적어두세요. 이 컴퓨터의 브라우저에만 저장됩니다. ‘복사’ 후 매뉴얼 담당자(또는 Claude)에게 붙여넣어 전달하면 정식 항목으로 정리합니다.</p>
+    <textarea id="note" placeholder="예) 12/10 본사 ○○님: 소모품 영수증은 매월 말일까지 스캔해서 메일로 제출"></textarea>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <button class="btn" id="copyNote" type="button">메모 복사</button>
+      <button class="btn ghost" id="clearNote" type="button">메모 비우기</button>
+      <span id="noteMsg" class="hint" aria-live="polite"></span>
+    </div>
+  </section>
+</main>
+<footer class="band">
+  <div class="wrap">
+    <p style="margin:0 0 6px"><b style="color:var(--ink)">변경 기록</b></p>
+    <ul class="plain" id="log"></ul>
+    <p style="margin:12px 0 0">세법·노동법 관련 내용은 일반 기준이며, 우리 법인·본사 지침이 따로 있으면 그 지침을 따릅니다.</p>
+  </div>
+</footer>
+
+<script>
+{
+const SECTIONS=[
+ {id:'start',name:'처음 보는 분께',desc:'이 매뉴얼을 읽고 고치는 방법입니다.'},
+ {id:'expense',name:'지출·결제',desc:'지점에서 물건을 사고 돈을 낼 때의 방법입니다.'},
+ {id:'proof',name:'증빙 기본',desc:'영수증(증빙)을 왜, 어떤 것으로 받아야 하는지 기본 개념입니다.'},
+ {id:'resident',name:'입소 계약',desc:'어르신 입소 계약(단기·정기) 방법과 계약기간 계산입니다.'},
+ {id:'labor',name:'근로계약',desc:'직원 채용 시 근로계약서와 입사 처리입니다.'},
+ {id:'mail',name:'메일·문서 정리',desc:'메일·공지 내용을 메모로 정리해 두는 양식입니다.'},
+ {id:'words',name:'용어',desc:'자주 나오는 말을 쉽게 풀었습니다.'},
+ {id:'todo',name:'확인할 것',desc:'아직 답을 모르는 질문들입니다. 답을 알게 되면 해당 카드에 반영하고 여기서 지웁니다.'}
+];
+
+const ENTRIES=[
+ {id:'how-to-read',sec:'start',status:'ok',title:'이 매뉴얼 보는 법',
+  when:'처음 업무를 맡았거나, 오랜만에 하는 일이라 순서가 기억나지 않을 때.',
+  steps:['맨 위 검색창에 떠오르는 단어(예: 쿠팡, 보증금)를 입력합니다.','카드의 <b>번호 순서</b>대로 진행합니다.','<b>분홍 테두리 상자</b>는 실수하기 쉬운 부분입니다. 꼭 읽어주세요.','카드 아래 ‘출처’에는 누구에게 들은 내용인지, 언제 정리했는지가 적혀 있습니다.'],
+  src:'매뉴얼 정리 시작 · 2026-12-08'},
+ {id:'how-to-update',sec:'start',status:'ok',title:'매뉴얼을 고치고 보완하는 법',
+  when:'새로운 방법을 알게 됐거나, 적힌 내용이 바뀌었을 때.',
+  steps:['아래 <b>‘추가할 내용 메모’</b> 칸에 바로 적어둡니다.','누구에게(어느 부서에서) 들었는지, 날짜를 같이 적습니다.','모아둔 메모를 복사해 매뉴얼 담당자(또는 Claude)에게 전달하면 정식 카드로 정리합니다.','‘확인 필요’ 카드의 답을 알게 되면 같은 방법으로 알려주세요.'],
+  src:'2026-12-08'},
+
+ {id:'coupang-card',sec:'expense',status:'check',title:'쿠팡에서 법인카드로 결제하기 (간편결제 우회)',
+  when:'지점 소모품·비품을 쿠팡에서 살 때. 가장 먼저 쓰는 방법입니다.',
+  why:'카드로 결제하면 카드 매출전표가 자동으로 남아 증빙이 가장 편합니다. 그런데 <b>쿠팡은 법인 명의 통장(계좌)을 등록할 수 없어서</b> 계좌 간편결제를 쓸 수 없습니다. 그래서 법인카드를 <b>간편결제 앱(페이북)</b>에 등록해 두고, 쿠팡 결제 화면에서 그 간편결제를 골라 <b>우회해서</b> 결제합니다.',
+  steps:['쿠팡 장바구니에서 <b>구매하기</b>를 누릅니다.','결제수단에서 <b>페이북</b>(법인카드를 등록해 둔 간편결제)을 선택합니다.','휴대폰 앱에서 <b>법인카드</b>를 고르고 인증합니다.','결제가 끝나면 쿠팡 <b>주문목록 → 영수증(카드 매출전표)</b>을 출력하거나 저장합니다.','영수증에 <b>품목과 사용 목적</b>을 적어 증빙철에 넣습니다.'],
+  warn:['앱 이름이 <b>‘페이북’</b>인지 <b>‘페이앱’</b>인지 확인 중입니다. 페이북은 BC카드 계열 결제 앱이라, 우리 법인카드가 BC 계열인지도 함께 확인하세요.','법인카드가 등록된 휴대폰이 누구 것인지(공용폰인지) 확인 후 적어둘 예정입니다.'],
+  docs:['카드 매출전표(쿠팡 영수증)','주문 상세내역(품목 확인용)'],
+  src:'현재 담당자 업무 경험 · 2026-12-08'},
+ {id:'coupang-bank',sec:'expense',status:'ok',title:'쿠팡 무통장입금으로 결제할 때 (현금영수증 꼭 받기)',
+  when:'카드 결제가 안 될 때, 또는 법인 통장에서 계좌이체로 내야 할 때.',
+  steps:['결제수단에서 <b>무통장입금</b>을 선택합니다. 입금할 가상계좌가 발급됩니다.','현금영수증 신청에서 용도를 <b>‘지출증빙용’</b>으로 고르고, 번호에는 <b>우리 지점 사업자등록번호</b>를 넣습니다.','입금기한 안에 법인 통장에서 가상계좌로 <b>정확한 금액</b>을 이체합니다.','입금 확인 뒤 현금영수증이 발행됐는지 주문 상세(또는 홈택스)에서 확인합니다.','<b>현금영수증 + 주문내역 + 이체확인증</b>을 함께 보관합니다.'],
+  warn:['<b>소득공제용</b>(휴대폰번호)으로 받으면 회사 증빙이 되지 않습니다. 잘못 받았다면 판매처에 취소 후 지출증빙용으로 재발급을 요청하세요.','입금기한이 지나면 주문이 자동 취소됩니다.'],
+  docs:['현금영수증(지출증빙용)','주문 상세내역','법인 통장 이체확인증'],
+  src:'현재 담당자 업무 경험 · 2026-12-08'},
+
+ {id:'proof-4',sec:'proof',status:'ok',title:'증빙이란? 인정되는 영수증 4가지',
+  when:'무엇이든 돈을 쓸 때. 회사 돈을 쓰면 “어디에 썼는지” 보여주는 서류(증빙)가 꼭 있어야 합니다.',
+  html:'<p>세법에서 인정하는 영수증(<b>적격증빙</b>)은 4가지입니다.</p><table class="stack"><thead><tr><th>증빙</th><th>언제 받나</th></tr></thead><tbody><tr><td>신용카드 매출전표</td><td>법인카드로 결제했을 때 (가장 편함)</td></tr><tr><td>현금영수증 (지출증빙용)</td><td>현금·계좌이체로 냈을 때, 사업자등록번호로 발급</td></tr><tr><td>세금계산서</td><td>사업자에게 물건·서비스를 사고 계좌이체로 낼 때</td></tr><tr><td>계산서</td><td>면세 품목(농산물 등)을 살 때</td></tr></tbody></table>',
+  warn:['<b>간이영수증·입금증만으로는 부족합니다.</b> 한 번에 <b>3만원 넘게</b>(부가세 포함) 쓰면 위 4가지 중 하나를 받아야 합니다. (경조사비는 20만원 기준)'],
+  src:'일반 세법 기준 · 2026-12-08'},
+ {id:'cash-receipt',sec:'proof',status:'ok',title:'현금영수증: 소득공제용 vs 지출증빙용',
+  when:'현금이나 계좌이체로 결제하면서 현금영수증을 신청할 때.',
+  html:'<table class="stack"><thead><tr><th>구분</th><th>소득공제용</th><th>지출증빙용</th></tr></thead><tbody><tr><td>누구 것</td><td>개인(직원 본인)</td><td>사업자(법인·지점)</td></tr><tr><td>입력 번호</td><td>휴대폰번호 등</td><td>사업자등록번호</td></tr><tr><td>쓰임</td><td>개인 연말정산</td><td>회사 비용 증빙</td></tr><tr><td>지점 지출에</td><td>사용 불가</td><td><mark>이것으로 받기</mark></td></tr></tbody></table>',
+  warn:['회사 돈으로 산 물건은 <b>무조건 지출증빙용</b>. 개인 번호로 받으면 회사 비용으로 인정이 안 됩니다.'],
+  src:'일반 세법 기준 · 2026-12-08'},
+ {id:'spend-flow',sec:'proof',status:'check',title:'지출할 때 기본 순서',
+  when:'어떤 물건이든 지점 돈으로 살 때.',
+  steps:['꼭 필요한지, 승인이 필요한 금액인지 확인합니다.','결제수단은 <b>법인카드 → 계좌이체(현금영수증·세금계산서 받기) → 현금</b> 순서로 고릅니다.','결제와 동시에 증빙을 받습니다.','증빙에 <b>품목·사용 목적·사용자</b>를 적습니다.','정해진 날짜에 정해진 곳으로 제출·정리합니다.'],
+  warn:['승인이 필요한 금액 기준, 증빙 제출 마감일과 방법(본사 메일·스캔·원본 우편 등)은 확인 중입니다.'],
+  src:'2026-12-08'},
+
+ {id:'contract-types',sec:'resident',status:'ok',title:'입소 계약 종류: 단기 vs 정기',
+  when:'어르신 입소 상담·계약 때 어떤 계약으로 할지 안내할 때.',
+  html:'<table class="stack"><thead><tr><th>구분</th><th>단기 계약</th><th>정기 계약</th></tr></thead><tbody><tr><td>계약 단위</td><td>1개월 단위</td><td>1년(연 계약)</td></tr><tr><td>최대 기간</td><td>최대 3개월까지 연장</td><td>1년, 이후 갱신</td></tr><tr><td>보증금</td><td>확인 필요</td><td><span class="num">2,000만원</span></td></tr></tbody></table>',
+  warn:['단기 보증금 여부, 정기 보증금 납부 시기와 반환 방법은 확인 중입니다.'],
+  src:'현재 담당자 업무 경험 · 2026-12-08'},
+ {id:'short-to-long',sec:'resident',status:'ok',title:'단기 → 정기로 바뀔 때 계약기간 잡는 법',
+  when:'단기로 들어오신 어르신이 정기 계약으로 전환할 때.',
+  why:'정기 계약의 끝나는 날은 <b>정기 계약을 쓴 날</b>이 아니라 <mark>최초 입주일</mark>부터 1년입니다. 예) 1월 1일 입주 → 1·2·3월 단기 → 4월 1일 정기 계약 → 계약기간 <b>4월 1일 ~ 12월 31일</b>.',
+  steps:['어르신의 <b>최초 입주일</b>을 확인합니다(단기 계약서 참고).','단기 계약이 끝나는 날의 다음 날을 <b>정기 계약 시작일</b>로 잡습니다.','<b>최초 입주일 + 1년 − 1일</b>을 정기 계약 종료일로 잡습니다. 아래 계산기를 쓰면 바로 나옵니다.','정기 계약서에 계약기간과 보증금(2,000만원)을 적고 서명을 받습니다.'],
+  calc:true,
+  warn:['월 중간에 입주하신 경우(예: 1월 15일)도 같은 규칙으로 계산했습니다(1월 15일 입주 → 다음 해 1월 14일 종료). 지점 방식과 다르면 알려주세요.'],
+  src:'현재 담당자 업무 경험 · 2026-12-08'},
+
+ {id:'labor-must',sec:'labor',status:'ok',title:'근로계약서에 꼭 들어가야 하는 것',
+  when:'새 직원을 채용해 근로계약서를 쓸 때.',
+  html:'<p>근로기준법(제17조)상 아래 내용은 <b>서면으로 적고, 서명한 계약서 1부를 직원에게 줘야</b> 합니다.</p><ul class="plain"><li><b>임금</b>: 구성항목·계산방법·지급방법</li><li><b>소정근로시간</b>(정해진 근무시간)</li><li><b>휴일</b>(주휴일)</li><li><b>연차유급휴가</b></li><li>근무 장소와 하는 일</li><li>단시간 직원이면 <b>근무하는 요일과 요일별 근무시간</b></li></ul>',
+  warn:['계약서를 직원에게 주지 않으면 법 위반(500만원 이하 벌금)입니다. 직원 수령 확인을 받아두세요.'],
+  src:'일반 노동법 기준 · 2026-12-08'},
+ {id:'labor-flow',sec:'labor',status:'draft',title:'입사 처리 순서 (우리 지점)',
+  when:'채용이 확정된 뒤 첫 출근 전후.',
+  steps:['근로계약서 작성·서명, 1부 교부','4대보험 취득신고: <b>입사일이 속한 달의 다음 달 15일까지</b>','(우리 지점 서류·순서 정리 예정)'],
+  warn:['지점 근로계약서 양식 위치, 받아야 할 서류, 보관 장소, 본사 보고 방법을 정리할 예정입니다.'],
+  src:'2026-12-08'},
+
+ {id:'mail-memo',sec:'mail',status:'check',title:'메일·공지 내용을 메모로 정리하는 양식',
+  when:'본사·거래처 메일이나 공지를 받았을 때, 나중에 다시 찾기 쉽게 정리해 둘 때.',
+  html:'<p>아래 칸을 복사해서 메모(또는 엑셀)에 붙여넣고 채웁니다.</p><pre id="tpl">받은 날짜 :\n보낸 곳/사람 :\n제목 :\n핵심 내용(3줄 이내) :\n우리가 할 일 :\n기한 :\n처리 결과(날짜) :\n관련 파일 위치 :</pre><button class="btn ghost" type="button" data-copy="tpl">양식 복사</button>',
+  warn:['지금까지 어떤 메일을 어느 메모에 정리했는지 알려주시면, 실제 쓰던 칸 이름으로 맞춰 고칩니다.'],
+  src:'현재 담당자 업무 방식 · 2026-12-08'},
+
+ {id:'glossary',sec:'words',status:'ok',title:'용어 풀이',
+  html:'<table class="stack"><thead><tr><th>용어</th><th>쉬운 뜻</th></tr></thead><tbody>'+[
+   ['적격증빙','세법이 인정하는 영수증 4가지(카드전표, 현금영수증, 세금계산서, 계산서)'],
+   ['매출전표','카드로 결제하면 나오는 카드 영수증'],
+   ['지출증빙용','사업자등록번호로 받는 회사용 현금영수증'],
+   ['무통장입금','주문 때 받은 가상계좌로 직접 돈을 보내는 결제'],
+   ['간편결제(우회결제)','앱에 카드를 등록해두고 그 앱으로 결제하는 방법'],
+   ['사업자등록번호','우리 지점(법인)의 10자리 번호. ○○○-○○-○○○○○ 형태'],
+   ['단기 계약','1개월 단위 입소 계약, 최대 3개월'],
+   ['정기 계약','보증금 2,000만원, 1년 단위 입소 계약'],
+   ['최초 입주일','어르신이 처음 들어오신 날. 정기 계약 종료일 계산의 기준'],
+   ['소정근로시간','계약서에 정한 근무시간'],
+   ['4대보험 취득신고','새 직원을 국민연금·건강·고용·산재보험에 가입시키는 신고']
+  ].map(r=>'<tr><td><b>'+r[0]+'</b></td><td>'+r[1]+'</td></tr>').join('')+'</tbody></table>',
+  src:'2026-12-08'},
+
+ {id:'q-expense',sec:'todo',status:'check',title:'지출·증빙 관련 질문',
+  checks:['쿠팡 결제 앱 정확한 이름(페이북/페이앱)과 법인카드 카드사','법인카드가 등록된 휴대폰(누구 것/공용폰)','쿠팡 계정: 지점 공용 계정인지, 로그인 정보는 누가 관리하는지','증빙 제출 마감일과 방법(본사 메일, 스캔, 원본 우편 등)','승인 없이 쓸 수 있는 금액 한도','우리 법인의 형태(사회복지법인, 주식회사 등) — 회계 규칙이 달라질 수 있음']},
+ {id:'q-resident',sec:'todo',status:'check',title:'입소 계약 관련 질문',
+  checks:['단기 계약 이용료·보증금, 납부 방법','정기 보증금 2,000만원 입금 시기·계좌, 퇴소 시 반환 절차','단기 3개월 후 정기로 안 바꾸면 어떻게 하는지','정기 계약 갱신 때 계약기간 잡는 법','중도 퇴소 시 이용료 정산 방법','입소 계약 때 받는 서류 목록과 보관 위치']},
+ {id:'q-labor',sec:'todo',status:'check',title:'근로계약·메일 관련 질문',
+  checks:['근로계약서 양식 위치(정규직/계약직/단시간)','입사 때 받는 서류(신분증 사본, 통장 사본, 건강진단서 등)','4대보험 신고는 지점이 하는지 본사가 하는지','지금까지 정리한 메일 메모의 실제 칸 이름']}
+];
+
+const LOG=[['2026-12-08','첫 정리: 쿠팡 결제 2가지, 증빙 기본, 입소 계약(단기·정기, 계약기간 계산기), 근로계약 기본, 메일 정리 양식, 확인할 질문 목록']];
+
+const BADGE={ok:['b-ok','확정'],check:['b-check','확인 필요'],draft:['b-draft','작성 예정']};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+const calcHTML='<div class="calc" aria-label="계약기간 계산기"><div><label for="cStart">최초 입주일</label><input id="cStart" type="date" value="2026-01-01"><label for="cShort">단기 이용 기간</label><select id="cShort"><option value="0">단기 없이 바로 정기</option><option value="1">1개월</option><option value="2">2개월</option><option value="3" selected>3개월 (최대)</option></select></div><div class="res" id="cRes" aria-live="polite"></div></div>';
+
+function card(e){
+ const b=BADGE[e.status];
+ let h='<article id="'+e.id+'" data-sec="'+e.sec+'"><div class="ahead"><h3>'+e.title+'</h3><span class="badge '+b[0]+'">'+b[1]+'</span></div>';
+ if(e.when)h+='<p class="when">'+e.when+'</p>';
+ if(e.why)h+='<p>'+e.why+'</p>';
+ if(e.html)h+=e.html;
+ if(e.steps)h+='<p class="label">순서</p><ol class="steps">'+e.steps.map(s=>'<li>'+s+'</li>').join('')+'</ol>';
+ if(e.calc)h+=calcHTML;
+ if(e.checks)h+='<ul class="plain chk">'+e.checks.map((c,i)=>{const k='chk-'+e.id+'-'+i;return '<li><label><input type="checkbox" data-k="'+k+'"'+(store.get(k)==='1'?' checked':'')+'>'+c+'</label></li>'}).join('')+'</ul>';
+ if(e.docs)h+='<p class="label">챙길 서류</p><ul class="plain">'+e.docs.map(d=>'<li>'+d+'</li>').join('')+'</ul>';
+ if(e.warn)h+='<div class="warn">'+e.warn.map(w=>'<p>'+w+'</p>').join('')+'</div>';
+ if(e.src)h+='<p class="src">출처 · '+e.src+'</p>';
+ return h+'</article>';
+}
+
+const content=document.getElementById('content');
+content.innerHTML=SECTIONS.map(s=>'<section class="sec" id="'+s.id+'"><h2>'+s.name+'</h2><p class="sdesc">'+s.desc+'</p>'+ENTRIES.filter(e=>e.sec===s.id).map(card).join('')+'</section>').join('');
+document.getElementById('toc').innerHTML=SECTIONS.map(s=>'<a href="#'+s.id+'">'+s.name+'</a>').join('')+'<a href="#memo">메모</a>';
+document.getElementById('log').innerHTML=LOG.map(l=>'<li><span class="num">'+l[0]+'</span> — '+l[1]+'</li>').join('');
+
+/* 검색 */
+const q=document.getElementById('q'),empty=document.getElementById('empty');
+function filter(){
+ const t=q.value.trim().toLowerCase();let any=false;
+ for(const s of content.querySelectorAll('section.sec')){
+  let n=0;
+  for(const a of s.querySelectorAll('article')){const hit=!t||a.textContent.toLowerCase().includes(t);a.classList.toggle('hide',!hit);if(hit)n++}
+  s.classList.toggle('hide',n===0);if(n)any=true;
+ }
+ empty.style.display=any?'none':'block';
+}
+q.addEventListener('input',filter);
+document.getElementById('sf').addEventListener('submit',ev=>ev.preventDefault());
+
+/* 계약기간 계산 (민법 기간 계산: 해당일 전날 만료, 해당일이 없으면 그 달 말일) */
+const pad=n=>String(n).padStart(2,'0');
+const fmt=d=>d.getFullYear()+'. '+pad(d.getMonth()+1)+'. '+pad(d.getDate());
+function endAfter(start,months){
+ const y=start.getFullYear(),m=start.getMonth(),d=start.getDate();
+ const t=new Date(y,m+months,d);
+ if(t.getDate()!==d)return new Date(y,m+months+1,0);
+ return new Date(y,m+months,d-1);
+}
+function calc(){
+ const box=document.getElementById('cRes');if(!box)return;
+ const v=document.getElementById('cStart').value,n=+document.getElementById('cShort').value;
+ const p=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+ if(!p){box.innerHTML='<p>최초 입주일을 입력해 주세요.</p>';return}
+ const st=new Date(+p[1],+p[2]-1,+p[3]);
+ const yEnd=endAfter(st,12);
+ let h='';
+ let lStart=st;
+ if(n>0){const sEnd=endAfter(st,n);lStart=new Date(sEnd.getFullYear(),sEnd.getMonth(),sEnd.getDate()+1);
+  h+='<div class="row"><div class="k">단기 계약 ('+n+'개월)</div><div class="num"><b>'+fmt(st)+' ~ '+fmt(sEnd)+'</b></div></div>';}
+ h+='<div class="row"><div class="k">정기 계약서에 적을 계약기간</div><div class="big num">'+fmt(lStart)+'<br>~ '+fmt(yEnd)+'</div></div>';
+ h+='<div class="row"><div class="k">기준</div><div>최초 입주일 '+fmt(st)+'부터 1년. 보증금 2,000만원.</div></div>';
+ box.innerHTML=h;
+}
+document.getElementById('cStart')?.addEventListener('input',calc);
+document.getElementById('cShort')?.addEventListener('change',calc);
+calc();
+
+/* 체크박스 기억 */
+content.addEventListener('change',ev=>{const k=ev.target.dataset&&ev.target.dataset.k;if(k)store.set(k,ev.target.checked?'1':'0')});
+
+/* 복사 */
+async function copy(text,msgEl,btn){
+ try{await navigator.clipboard.writeText(text);flash(msgEl,btn,'복사했어요')}
+ catch(e){flash(msgEl,btn,'복사가 막혀 있어요. 직접 선택해서 복사해 주세요')}
+}
+function flash(msgEl,btn,txt){if(msgEl){msgEl.textContent=txt;setTimeout(()=>msgEl.textContent='',2500)}else if(btn){const o=btn.textContent;btn.textContent=txt;setTimeout(()=>btn.textContent=o,2000)}}
+content.addEventListener('click',ev=>{const id=ev.target.dataset&&ev.target.dataset.copy;if(id)copy(document.getElementById(id).textContent,null,ev.target)});
+
+/* 메모 */
+const note=document.getElementById('note'),noteMsg=document.getElementById('noteMsg');
+note.value=store.get('manual-note')||'';
+note.addEventListener('input',()=>store.set('manual-note',note.value));
+document.getElementById('copyNote').addEventListener('click',e=>copy(note.value,noteMsg));
+document.getElementById('clearNote').addEventListener('click',()=>{if(note.value&&!note.dataset.sure){note.dataset.sure='1';noteMsg.textContent='한 번 더 누르면 지워집니다';setTimeout(()=>{delete note.dataset.sure;noteMsg.textContent=''},3000);return}note.value='';store.set('manual-note','');delete note.dataset.sure;noteMsg.textContent='비웠어요'});
+}
+</script>
+</body>
+</html>
