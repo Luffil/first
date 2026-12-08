@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>지점 업무 매뉴얼</title>
-<meta name="claude:search" content="지점 실무자를 위한 업무 매뉴얼로 회계·지출 증빙, 입소 계약, 근로계약 방법을 단계별 카드로 정리했습니다. 검색창으로 원하는 내용을 찾고, 계약기간 계산기로 단기에서 정기로 바뀔 때 계약 종료일을 바로 계산할 수 있습니다. 확인이 필요한 질문 목록과 메모 칸이 있는 사내 업무 안내서입니다.">
+<meta name="claude:search" content="지점 실무자를 위한 업무 매뉴얼로 회계·지출 증빙, 입소 계약, 근로계약 방법을 정리했습니다. 위쪽 탭에서 분야를 고르고 업무 버튼을 누르면 단계별 설명이 열리며, 검색과 계약기간 계산기, 확인할 질문 목록과 메모 칸이 있습니다. 홈페이지식 탭 메뉴로 된 사내 업무 안내서입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 친절한 사내 안내서. 처음 온 사람도 따라 할 수 있게, 짧은 문장과 번호 단계.
-   IDEA: 사무실 벽에 붙은 업무 안내 카드철 — 항목마다 상태 도장(확정/확인 필요/작성 예정).
-   PICTURE: 맨 위의 검색창과 목차, 그리고 실제로 쓰는 계약기간 계산기.
+   IDEA: 기관 홈페이지의 퀵메뉴 — 분야 탭을 고르고, 큰 업무 버튼을 누르면 안내문이 펼쳐짐.
+   PICTURE: 아이콘 탭 막대와 업무 버튼 판, 그리고 실제로 쓰는 계약기간 계산기.
    COLOUR and TYPE: ice #dff1f7 바탕, ink #06222e 글자, 강조는 hot pink #ff2e7e 하나. Space Grotesk(숫자) + Noto Sans KR.
-   LAYOUT: 머리띠 → 고정 목차 → 섹션별 카드. 600px 아래는 한 줄로 쌓기. */
+   LAYOUT: 머리띠(제목·검색) → 고정 탭 막대 → 탭 화면(버튼 판 → 내용 패널). */
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#06222e);--ice:light-dark(#dff1f7,#0b3141);--ink:light-dark(#06222e,#e4f3f8);
 --mute:light-dark(#4b6470,#9fbac4);--line:light-dark(#c9e2ea,#1d4a5b);--card:light-dark(#ffffff,#0a2a38);
@@ -20,51 +20,67 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.65 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
-.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
-.wrap{max-width:1040px;margin:0 auto}
-html{scroll-padding-top:72px}
+.band{padding:clamp(24px,3.5vw,44px) max(5vw,16px)}
+.wrap{max-width:1080px;margin:0 auto}
+html{scroll-padding-top:110px}
 h1,h2,h3{line-height:1.2;text-wrap:balance;margin:0}
-h1{font-size:clamp(32px,5vw,48px);font-weight:700;letter-spacing:-.02em}
+h1{font-size:clamp(30px,4.6vw,44px);font-weight:700;letter-spacing:-.02em}
 h2{font-size:28px;font-weight:700;margin:0 0 6px}
-h3{font-size:20px;font-weight:700}
+h3{font-size:21px;font-weight:700}
 .num{font-family:"Space Grotesk","Noto Sans KR",sans-serif}
 header{background:var(--ice)}
-.lead{font-size:18px;color:var(--mute);margin:12px 0 22px;max-width:640px}
-.search{display:flex;gap:8px;max-width:640px}
-.search input{flex:1;font:inherit;font-size:17px;padding:12px 16px;min-height:52px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink)}
-.search input:focus{outline:3px solid var(--pink);outline-offset:2px}
-.hint{font-size:14px;color:var(--mute);margin-top:10px}
-.legend{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:18px;font-size:14px}
-nav.toc{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
-nav.toc .scroll{display:flex;gap:4px;padding:8px max(5vw,16px);max-width:1140px;margin:0 auto}
-nav.toc a{flex:none;color:var(--ink);text-decoration:none;padding:10px 14px;border-radius:10px;font-weight:500;font-size:15px;min-height:44px;display:flex;align-items:center}
-nav.toc a:hover,nav.toc a:focus-visible{background:var(--ice);outline:none}
-.scroll{overflow-x:auto}
-section.sec{padding:40px 0 8px}
-.sec>p.sdesc{color:var(--mute);margin:0 0 18px}
-article{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px clamp(16px,3vw,28px);margin:0 0 16px}
-.ahead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:6px}
-.badge{font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap;border:1.5px solid}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:16px 32px;align-items:end}
+.lead{font-size:17px;color:var(--mute);margin:10px 0 0}
+.search input{width:100%;font:inherit;font-size:17px;padding:12px 16px;min-height:52px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink)}
+.search input:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+/* 탭 막대 */
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);box-shadow:0 6px 16px -14px #06222e}
+.tabrow{display:flex;gap:4px;padding:8px max(5vw,16px);max-width:1180px;margin:0 auto;overflow-x:auto;scrollbar-width:thin}
+.tab{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:84px;min-height:68px;padding:8px 10px;border:0;border-radius:12px;background:transparent;color:var(--ink);font:500 14.5px/1.2 "Noto Sans KR",sans-serif;cursor:pointer}
+.tab svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tab:hover{background:var(--ice)}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg)}
+/* 탭 화면 */
+main{padding:0 max(5vw,16px) 40px}
+.view{padding-top:32px}
+.vdesc{color:var(--mute);margin:0 0 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.tbtn{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;padding:18px 18px 16px;min-height:116px;border:1.5px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer;transition:border-color .15s,transform .15s}
+.tbtn b{font-size:17.5px;line-height:1.35}
+.tbtn small{font-size:14px;color:var(--mute);line-height:1.45}
+.tbtn:hover{border-color:var(--ink)}
+.tbtn[aria-expanded=true]{border-color:var(--pink);box-shadow:0 0 0 2px var(--pink) inset}
+.note{width:100%;min-height:0;border:2px solid var(--pink);background:var(--soft)}
+.cat{flex-direction:row;align-items:center;gap:14px;min-height:88px;background:var(--ice);border-color:transparent}
+.cat svg{flex:none;width:40px;height:40px;stroke:var(--ink);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.cat span{display:flex;flex-direction:column}
+.sub{font-size:19px;font-weight:700;margin:32px 0 12px}
+.panel{margin-top:18px;background:var(--card);border:1.5px solid var(--ink);border-radius:18px;padding:24px clamp(16px,3vw,32px)}
+.panel:empty{display:none}
+.phead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:6px}
+.close{margin-left:auto}
+.badge{font-size:12.5px;font-weight:700;padding:2px 9px;border-radius:99px;white-space:nowrap;border:1.5px solid}
 .b-ok{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .b-check{color:var(--pinkt);border-color:var(--pink)}
 .b-draft{color:var(--mute);border-style:dashed;border-color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;margin-top:14px;color:var(--mute)}
 .when{color:var(--mute);margin:4px 0 12px}
-.label{font-weight:700;margin:16px 0 6px;font-size:15px}
+.label{font-weight:700;margin:18px 0 6px;font-size:15px}
 ol.steps{list-style:none;padding:0;margin:0;counter-reset:s}
 ol.steps li{counter-increment:s;position:relative;padding:6px 0 6px 44px}
 ol.steps li::before{content:counter(s);position:absolute;left:0;top:6px;width:30px;height:30px;border-radius:50%;background:var(--ice);color:var(--ink);font:700 15px/30px "Space Grotesk",sans-serif;text-align:center}
 ul.plain{margin:0;padding-left:1.2em}ul.plain li{margin:3px 0}
-.warn{background:var(--soft);border-left:4px solid var(--pink);border-radius:8px;padding:10px 14px;margin-top:14px}
+.warn{background:var(--soft);border-left:4px solid var(--pink);border-radius:8px;padding:10px 14px;margin-top:16px}
 .warn p{margin:3px 0}
 .src{font-size:13.5px;color:var(--mute);margin-top:14px}
 table{border-collapse:collapse;width:100%;margin:8px 0;font-size:15.5px}
 th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-weight:700;background:var(--soft)}
 b{font-weight:700}mark{background:none;color:var(--pinkt);font-weight:700}
-.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px;background:var(--ice);border-radius:16px;padding:22px clamp(16px,3vw,28px);margin:14px 0 4px}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px;background:var(--ice);border-radius:16px;padding:22px clamp(16px,3vw,28px);margin:16px 0 4px}
 .calc label{display:block;font-weight:500;font-size:15px;margin:0 0 4px}
 .calc input,.calc select{font:inherit;font-size:16px;width:100%;min-height:46px;padding:8px 12px;border:1.5px solid var(--ink);border-radius:10px;background:var(--bg);color:var(--ink);margin-bottom:14px}
-.calc input:focus,.calc select:focus,button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.calc input:focus,.calc select:focus{outline:3px solid var(--pink);outline-offset:2px}
 .res{background:var(--bg);border-radius:12px;padding:16px 18px}
 .res .big{font-size:clamp(22px,3.4vw,30px);font-weight:700;line-height:1.25;white-space:nowrap}
 .res .row{padding:8px 0;border-bottom:1px solid var(--line)}.res .row:last-child{border:0}
@@ -72,48 +88,30 @@ b{font-weight:700}mark{background:none;color:var(--pinkt);font-weight:700}
 button.btn{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
 button.ghost{background:transparent;color:var(--ink)}
 pre{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:14px;white-space:pre-wrap;font:15px/1.6 "Noto Sans KR",sans-serif;margin:8px 0}
-textarea{font:inherit;width:100%;min-height:130px;padding:12px;border:1.5px solid var(--ink);border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea{font:inherit;width:100%;min-height:180px;padding:12px;border:1.5px solid var(--ink);border-radius:10px;background:var(--bg);color:var(--ink)}
 .chk li{list-style:none;margin-left:-1.2em}.chk input{width:20px;height:20px;vertical-align:-4px;margin-right:8px;accent-color:var(--pink)}
-.empty{padding:30px 0;color:var(--mute);display:none}
-footer{background:var(--ice);margin-top:40px;font-size:14.5px;color:var(--mute)}
-.hide{display:none!important}
-@media(max-width:600px){.calc{grid-template-columns:1fr}table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;font-weight:700;white-space:normal}.stack td:empty{display:none}}
-@media(prefers-reduced-motion:no-preference){article{transition:box-shadow .2s}article:target{box-shadow:0 0 0 3px var(--pink)}}
+.hint{font-size:14px;color:var(--mute)}
+footer{background:var(--ice);font-size:14.5px;color:var(--mute)}
+@media(max-width:760px){.top{grid-template-columns:1fr}}
+@media(max-width:600px){.calc{grid-template-columns:1fr}.tab{min-width:72px;font-size:13.5px}.tbtn{min-height:0}table{font-size:13.5px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;font-weight:700;white-space:normal}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.panel{animation:open .22s ease-out}@keyframes open{from{opacity:0;transform:translateY(6px)}}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header class="band">
-  <div class="wrap">
-    <h1>우리 지점 업무 매뉴얼</h1>
-    <p class="lead">회계·지출, 입소 계약, 근로계약을 처음 하는 사람도 그대로 따라 할 수 있게 정리했습니다. 말로만 전해지던 방법을 여기에 모읍니다.</p>
-    <form class="search" id="sf" role="search">
-      <input id="q" type="search" placeholder="무엇을 찾나요? 예: 쿠팡, 현금영수증, 보증금" aria-label="매뉴얼 검색" autocomplete="off">
-    </form>
-    <div class="hint">검색하면 관련 카드만 남습니다. 지우면 전체가 다시 보여요.</div>
-    <div class="legend">
-      <span><span class="badge b-ok">확정</span> 그대로 하면 됩니다</span>
-      <span><span class="badge b-check">확인 필요</span> 대부분 맞지만 세부 확인 중</span>
-      <span><span class="badge b-draft">작성 예정</span> 틀만 잡아둔 항목</span>
+  <div class="wrap top">
+    <div>
+      <h1>우리 지점 업무 매뉴얼</h1>
+      <p class="lead">탭에서 분야를 고르고, 업무 버튼을 누르면 하는 방법이 나옵니다.</p>
     </div>
+    <form class="search" id="sf" role="search">
+      <input id="q" type="search" placeholder="검색: 쿠팡, 현금영수증, 보증금…" aria-label="매뉴얼 검색" autocomplete="off">
+    </form>
   </div>
 </header>
-<nav class="toc" aria-label="목차"><div class="scroll" id="toc"></div></nav>
-<main class="wrap" style="padding:0 max(5vw,16px)">
-  <div id="content"></div>
-  <p class="empty" id="empty">찾는 내용이 아직 없습니다. 아래 ‘추가할 내용 메모’에 적어두면 다음에 매뉴얼에 넣을게요.</p>
-
-  <section class="sec" id="memo">
-    <h2>추가할 내용 메모</h2>
-    <p class="sdesc">업무하다가 새로 알게 된 것, 누군가에게 들은 방법을 바로 적어두세요. 이 컴퓨터의 브라우저에만 저장됩니다. ‘복사’ 후 매뉴얼 담당자(또는 Claude)에게 붙여넣어 전달하면 정식 항목으로 정리합니다.</p>
-    <textarea id="note" placeholder="예) 12/10 본사 ○○님: 소모품 영수증은 매월 말일까지 스캔해서 메일로 제출"></textarea>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-      <button class="btn" id="copyNote" type="button">메모 복사</button>
-      <button class="btn ghost" id="clearNote" type="button">메모 비우기</button>
-      <span id="noteMsg" class="hint" aria-live="polite"></span>
-    </div>
-  </section>
-</main>
+<nav class="tabs" aria-label="분야"><div class="tabrow" id="tabs" role="tablist"></div></nav>
+<main class="wrap" id="view" aria-live="polite"></main>
 <footer class="band">
   <div class="wrap">
     <p style="margin:0 0 6px"><b style="color:var(--ink)">변경 기록</b></p>
@@ -124,17 +122,6 @@ footer{background:var(--ice);margin-top:40px;font-size:14.5px;color:var(--mute)}
 
 <script>
 {
-const SECTIONS=[
- {id:'start',name:'처음 보는 분께',desc:'이 매뉴얼을 읽고 고치는 방법입니다.'},
- {id:'expense',name:'지출·결제',desc:'지점에서 물건을 사고 돈을 낼 때의 방법입니다.'},
- {id:'proof',name:'증빙 기본',desc:'영수증(증빙)을 왜, 어떤 것으로 받아야 하는지 기본 개념입니다.'},
- {id:'resident',name:'입소 계약',desc:'어르신 입소 계약(단기·정기) 방법과 계약기간 계산입니다.'},
- {id:'labor',name:'근로계약',desc:'직원 채용 시 근로계약서와 입사 처리입니다.'},
- {id:'mail',name:'메일·문서 정리',desc:'메일·공지 내용을 메모로 정리해 두는 양식입니다.'},
- {id:'words',name:'용어',desc:'자주 나오는 말을 쉽게 풀었습니다.'},
- {id:'todo',name:'확인할 것',desc:'아직 답을 모르는 질문들입니다. 답을 알게 되면 해당 카드에 반영하고 여기서 지웁니다.'}
-];
-
 const ENTRIES=[
  {id:'how-to-read',sec:'start',status:'ok',title:'이 매뉴얼 보는 법',
   when:'처음 업무를 맡았거나, 오랜만에 하는 일이라 순서가 기억나지 않을 때.',
@@ -221,6 +208,9 @@ const ENTRIES=[
   ].map(r=>'<tr><td><b>'+r[0]+'</b></td><td>'+r[1]+'</td></tr>').join('')+'</tbody></table>',
   src:'2026-12-08'},
 
+ {id:'from-office-pc',sec:'todo',status:'check',title:'회사 컴퓨터(케어링스테이 폴더)에서 가져올 자료',
+  when:'회사 PC를 연결할 때 이 목록 순서대로 파일을 찾아 보여주세요. 있는 것만 가져오면 됩니다.',
+  checks:['<b>입소 계약서 양식</b> (단기·정기) — 계약 순서, 받는 서류, 보증금 조항을 정리','<b>근로계약서 양식</b> (정규·계약·단시간) — 입사 처리 순서 완성','<b>메일 정리 메모 파일</b> — 실제로 쓰던 칸 이름에 맞춰 양식 수정','<b>지출·영수증 정리 파일</b>(엑셀 등) — 증빙 제출 마감·방법 확인','<b>본사 공지·지침 메일</b> (회계, 결제 한도, 제출 방법)','<b>쿠팡 결제 화면</b> (페이북 선택 화면 캡처) — 결제 순서에 그림으로 넣기','<b>입소 상담·안내 자료</b> (요금표, 안내문)','<b>업무 일정</b> (월말 마감, 급여일, 4대보험 신고일 등) — 월간 업무 달력 만들기','<b>그 밖에 자주 여는 파일</b> — 폴더 목록만 보여줘도 정리할 거리를 골라 드림']},
  {id:'q-expense',sec:'todo',status:'check',title:'지출·증빙 관련 질문',
   checks:['쿠팡 결제 앱 정확한 이름(페이북/페이앱)과 법인카드 카드사','법인카드가 등록된 휴대폰(누구 것/공용폰)','쿠팡 계정: 지점 공용 계정인지, 로그인 정보는 누가 관리하는지','증빙 제출 마감일과 방법(본사 메일, 스캔, 원본 우편 등)','승인 없이 쓸 수 있는 금액 한도','우리 법인의 형태(사회복지법인, 주식회사 등) — 회계 규칙이 달라질 수 있음']},
  {id:'q-resident',sec:'todo',status:'check',title:'입소 계약 관련 질문',
@@ -229,16 +219,44 @@ const ENTRIES=[
   checks:['근로계약서 양식 위치(정규직/계약직/단시간)','입사 때 받는 서류(신분증 사본, 통장 사본, 건강진단서 등)','4대보험 신고는 지점이 하는지 본사가 하는지','지금까지 정리한 메일 메모의 실제 칸 이름']}
 ];
 
-const LOG=[['2026-12-08','첫 정리: 쿠팡 결제 2가지, 증빙 기본, 입소 계약(단기·정기, 계약기간 계산기), 근로계약 기본, 메일 정리 양식, 확인할 질문 목록']];
+const LOG=[['2026-12-08','탭 메뉴 + 업무 버튼 방식으로 화면 변경, 회사 PC에서 가져올 자료 목록 추가'],['2026-12-08','첫 정리: 쿠팡 결제 2가지, 증빙 기본, 입소 계약(단기·정기, 계약기간 계산기), 근로계약 기본, 메일 정리 양식, 확인할 질문 목록']];
 
+
+/* 탭(분야) — 아이콘은 단순한 선 그림 */
+const I={
+ home:'<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+ expense:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',
+ proof:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+ resident:'<path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-5h6v5"/><circle cx="12" cy="10.5" r="1.6"/>',
+ labor:'<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h4"/>',
+ mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+ words:'<path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 8h7"/>',
+ todo:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.2v.1"/>',
+ memo:'<path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/>'
+};
+const svg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+I[k]+'</svg>';
+const TABS=[
+ {id:'home',name:'홈'},
+ {id:'expense',name:'지출·결제',desc:'지점에서 물건을 사고 돈을 낼 때의 방법입니다.'},
+ {id:'proof',name:'증빙 기본',desc:'영수증(증빙)을 왜, 어떤 것으로 받아야 하는지 기본 개념입니다.'},
+ {id:'resident',name:'입소 계약',desc:'어르신 입소 계약(단기·정기) 방법과 계약기간 계산입니다.'},
+ {id:'labor',name:'근로계약',desc:'직원 채용 시 근로계약서와 입사 처리입니다.'},
+ {id:'mail',name:'메일·문서',desc:'메일·공지 내용을 메모로 정리해 두는 양식입니다.'},
+ {id:'words',name:'용어',desc:'자주 나오는 말을 쉽게 풀었습니다.'},
+ {id:'todo',name:'확인할 것',desc:'아직 답을 모르는 질문들입니다. 답을 알게 되면 해당 업무에 반영하고 여기서 지웁니다.'},
+ {id:'memo',name:'메모',desc:'업무하다 새로 알게 된 것을 바로 적어두세요. 이 컴퓨터의 브라우저에만 저장됩니다. ‘복사’ 후 매뉴얼 담당자(또는 Claude)에게 붙여넣어 전달하면 정식 항목으로 정리합니다.'}
+];
 const BADGE={ok:['b-ok','확정'],check:['b-check','확인 필요'],draft:['b-draft','작성 예정']};
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const byId=Object.fromEntries(ENTRIES.map(e=>[e.id,e]));
+const tabOf=e=>e.sec==='start'?'home':e.sec;
+const badge=s=>'<span class="badge '+BADGE[s][0]+'">'+BADGE[s][1]+'</span>';
+const strip=h=>h?h.replace(/<[^>]+>/g,''):'';
 
 const calcHTML='<div class="calc" aria-label="계약기간 계산기"><div><label for="cStart">최초 입주일</label><input id="cStart" type="date" value="2026-01-01"><label for="cShort">단기 이용 기간</label><select id="cShort"><option value="0">단기 없이 바로 정기</option><option value="1">1개월</option><option value="2">2개월</option><option value="3" selected>3개월 (최대)</option></select></div><div class="res" id="cRes" aria-live="polite"></div></div>';
 
-function card(e){
- const b=BADGE[e.status];
- let h='<article id="'+e.id+'" data-sec="'+e.sec+'"><div class="ahead"><h3>'+e.title+'</h3><span class="badge '+b[0]+'">'+b[1]+'</span></div>';
+function detail(e){
+ let h='<div class="phead"><h3>'+e.title+'</h3>'+badge(e.status)+'<button class="btn ghost close" type="button" data-close>닫기</button></div>';
  if(e.when)h+='<p class="when">'+e.when+'</p>';
  if(e.why)h+='<p>'+e.why+'</p>';
  if(e.html)h+=e.html;
@@ -248,27 +266,70 @@ function card(e){
  if(e.docs)h+='<p class="label">챙길 서류</p><ul class="plain">'+e.docs.map(d=>'<li>'+d+'</li>').join('')+'</ul>';
  if(e.warn)h+='<div class="warn">'+e.warn.map(w=>'<p>'+w+'</p>').join('')+'</div>';
  if(e.src)h+='<p class="src">출처 · '+e.src+'</p>';
- return h+'</article>';
+ return h;
 }
+const tbtn=e=>'<button class="tbtn" type="button" data-open="'+e.id+'" aria-expanded="false" aria-controls="panel">'+badge(e.status)+'<b>'+e.title+'</b>'+(e.when?'<small>'+e.when+'</small>':'')+'</button>';
 
-const content=document.getElementById('content');
-content.innerHTML=SECTIONS.map(s=>'<section class="sec" id="'+s.id+'"><h2>'+s.name+'</h2><p class="sdesc">'+s.desc+'</p>'+ENTRIES.filter(e=>e.sec===s.id).map(card).join('')+'</section>').join('');
-document.getElementById('toc').innerHTML=SECTIONS.map(s=>'<a href="#'+s.id+'">'+s.name+'</a>').join('')+'<a href="#memo">메모</a>';
-document.getElementById('log').innerHTML=LOG.map(l=>'<li><span class="num">'+l[0]+'</span> — '+l[1]+'</li>').join('');
+const view=document.getElementById('view'),tabsEl=document.getElementById('tabs');
+tabsEl.innerHTML=TABS.map(t=>'<button class="tab" role="tab" type="button" data-tab="'+t.id+'" aria-selected="false">'+svg(t.id)+t.name+'</button>').join('');
 
-/* 검색 */
-const q=document.getElementById('q'),empty=document.getElementById('empty');
-function filter(){
- const t=q.value.trim().toLowerCase();let any=false;
- for(const s of content.querySelectorAll('section.sec')){
-  let n=0;
-  for(const a of s.querySelectorAll('article')){const hit=!t||a.textContent.toLowerCase().includes(t);a.classList.toggle('hide',!hit);if(hit)n++}
-  s.classList.toggle('hide',n===0);if(n)any=true;
+function renderTab(id){
+ const t=TABS.find(x=>x.id===id)||TABS[0];
+ for(const b of tabsEl.querySelectorAll('.tab'))b.setAttribute('aria-selected',b.dataset.tab===t.id);
+ let h='<section class="view">';
+ if(t.id==='home'){
+  h+='<button class="tbtn note" type="button" data-open="from-office-pc" aria-expanded="false">'+badge('check')+'<b>다음 할 일: 회사 컴퓨터에서 자료 가져오기</b><small>케어링스테이 폴더에서 찾아올 파일 목록입니다. 눌러서 확인하세요.</small></button>';
+  h+='<h2 style="margin-top:28px">무엇을 하려고 하나요?</h2><p class="vdesc">분야를 누르면 그 분야의 업무 버튼이 나옵니다.</p><div class="grid">'+
+   TABS.filter(x=>x.id!=='home').map(x=>{const n=ENTRIES.filter(e=>e.sec===x.id).length;return '<button class="tbtn cat" type="button" data-tab="'+x.id+'">'+svg(x.id)+'<span><b>'+x.name+'</b><small>'+(x.id==='memo'?'새로 알게 된 것 적기':'업무 '+n+'개')+'</small></span></button>'}).join('')+'</div>'+
+   '<p class="sub">이 매뉴얼 사용법</p><div class="grid">'+ENTRIES.filter(e=>e.sec==='start').map(tbtn).join('')+'</div>'+
+   '<div class="legend">'+Object.keys(BADGE).map(k=>'<span>'+badge(k)+' '+({ok:'그대로 하면 됩니다',check:'대부분 맞지만 세부 확인 중',draft:'틀만 잡아둔 항목'})[k]+'</span>').join('')+'</div>';
+ }else if(t.id==='memo'){
+  h+='<h2>추가할 내용 메모</h2><p class="vdesc">'+t.desc+'</p><textarea id="note" placeholder="예) 12/10 본사 ○○님: 소모품 영수증은 매월 말일까지 스캔해서 메일로 제출"></textarea><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px"><button class="btn" id="copyNote" type="button">메모 복사</button><button class="btn ghost" id="clearNote" type="button">메모 비우기</button><span id="noteMsg" class="hint" aria-live="polite"></span></div>';
+ }else{
+  h+='<h2>'+t.name+'</h2><p class="vdesc">'+t.desc+'</p><div class="grid">'+ENTRIES.filter(e=>e.sec===t.id).map(tbtn).join('')+'</div>';
  }
- empty.style.display=any?'none':'block';
+ h+='<div class="panel" id="panel" role="region" aria-label="업무 내용"></div></section>';
+ view.innerHTML=h;
+ if(t.id==='memo')bindMemo();
+ const list=ENTRIES.filter(e=>e.sec===t.id);
+ if(list.length===1)openTopic(list[0].id,false);
+ return t.id;
 }
-q.addEventListener('input',filter);
-document.getElementById('sf').addEventListener('submit',ev=>ev.preventDefault());
+let cur=null;
+function openTopic(id,scroll){
+ const e=byId[id],panel=document.getElementById('panel');if(!e||!panel)return;
+ for(const b of view.querySelectorAll('[data-open]'))b.setAttribute('aria-expanded',b.dataset.open===id);
+ panel.innerHTML=detail(e);
+ if(e.calc)bindCalc();
+ if(scroll)panel.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+}
+function closeTopic(){const p=document.getElementById('panel');if(p)p.innerHTML='';for(const b of view.querySelectorAll('[data-open]'))b.setAttribute('aria-expanded','false');if(cur)history.replaceState(null,'','#'+cur)}
+
+/* 주소(#) 따라 화면 열기 — 북마크·링크 공유용 */
+function route(scroll){
+ const h=decodeURIComponent(location.hash.slice(1));
+ if(byId[h]){const t=tabOf(byId[h]);if(cur!==t||!document.getElementById('panel'))cur=renderTab(t);openTopic(h,scroll)}
+ else cur=renderTab(TABS.some(t=>t.id===h)?h:'home');
+}
+window.addEventListener('hashchange',()=>route(true));
+document.addEventListener('click',ev=>{
+ const t=ev.target.closest('[data-tab]');if(t){q.value='';location.hash=t.dataset.tab;if(t.classList.contains('tab'))return;window.scrollTo({top:0});return}
+ const o=ev.target.closest('[data-open]');if(o){if(q.value){q.value=''}if(location.hash==='#'+o.dataset.open)openTopic(o.dataset.open,true);else location.hash=o.dataset.open;return}
+ if(ev.target.closest('[data-close]')){closeTopic();return}
+ const c=ev.target.closest('[data-copy]');if(c)copy(document.getElementById(c.dataset.copy).textContent,null,c);
+});
+
+/* 검색: 모든 분야에서 맞는 업무 버튼을 모아 보여줌 */
+const q=document.getElementById('q');
+q.addEventListener('input',()=>{
+ const s=q.value.trim().toLowerCase();
+ if(!s){route(false);return}
+ const hits=ENTRIES.filter(e=>[e.title,e.when,e.why,e.html,(e.steps||[]).join(' '),(e.warn||[]).join(' '),(e.checks||[]).join(' '),(e.docs||[]).join(' ')].map(strip).join(' ').toLowerCase().includes(s));
+ for(const b of tabsEl.querySelectorAll('.tab'))b.setAttribute('aria-selected','false');
+ view.innerHTML='<section class="view"><h2>‘'+q.value.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')+'’ 검색 결과 '+hits.length+'개</h2><p class="vdesc">'+(hits.length?'버튼을 누르면 내용이 열립니다.':'찾는 내용이 아직 없습니다. ‘메모’ 탭에 적어두면 다음에 매뉴얼에 넣을게요.')+'</p><div class="grid">'+hits.map(tbtn).join('')+'</div><div class="panel" id="panel"></div></section>';
+ cur=null;
+});
+document.getElementById('sf').addEventListener('submit',ev=>{ev.preventDefault();const f=view.querySelector('[data-open]');if(f)f.click()});
 
 /* 계약기간 계산 (민법 기간 계산: 해당일 전날 만료, 해당일이 없으면 그 달 말일) */
 const pad=n=>String(n).padStart(2,'0');
@@ -286,20 +347,23 @@ function calc(){
  if(!p){box.innerHTML='<p>최초 입주일을 입력해 주세요.</p>';return}
  const st=new Date(+p[1],+p[2]-1,+p[3]);
  const yEnd=endAfter(st,12);
- let h='';
- let lStart=st;
+ let h='',lStart=st;
  if(n>0){const sEnd=endAfter(st,n);lStart=new Date(sEnd.getFullYear(),sEnd.getMonth(),sEnd.getDate()+1);
   h+='<div class="row"><div class="k">단기 계약 ('+n+'개월)</div><div class="num"><b>'+fmt(st)+' ~ '+fmt(sEnd)+'</b></div></div>';}
  h+='<div class="row"><div class="k">정기 계약서에 적을 계약기간</div><div class="big num">'+fmt(lStart)+'<br>~ '+fmt(yEnd)+'</div></div>';
  h+='<div class="row"><div class="k">기준</div><div>최초 입주일 '+fmt(st)+'부터 1년. 보증금 2,000만원.</div></div>';
  box.innerHTML=h;
 }
-document.getElementById('cStart')?.addEventListener('input',calc);
-document.getElementById('cShort')?.addEventListener('change',calc);
-calc();
+function bindCalc(){
+ const s=document.getElementById('cStart'),n=document.getElementById('cShort');
+ const sv=store.get('calc-start'),nv=store.get('calc-short');if(sv)s.value=sv;if(nv)n.value=nv;
+ s.addEventListener('input',()=>{store.set('calc-start',s.value);calc()});
+ n.addEventListener('change',()=>{store.set('calc-short',n.value);calc()});
+ calc();
+}
 
 /* 체크박스 기억 */
-content.addEventListener('change',ev=>{const k=ev.target.dataset&&ev.target.dataset.k;if(k)store.set(k,ev.target.checked?'1':'0')});
+document.addEventListener('change',ev=>{const k=ev.target.dataset&&ev.target.dataset.k;if(k)store.set(k,ev.target.checked?'1':'0')});
 
 /* 복사 */
 async function copy(text,msgEl,btn){
@@ -307,14 +371,19 @@ async function copy(text,msgEl,btn){
  catch(e){flash(msgEl,btn,'복사가 막혀 있어요. 직접 선택해서 복사해 주세요')}
 }
 function flash(msgEl,btn,txt){if(msgEl){msgEl.textContent=txt;setTimeout(()=>msgEl.textContent='',2500)}else if(btn){const o=btn.textContent;btn.textContent=txt;setTimeout(()=>btn.textContent=o,2000)}}
-content.addEventListener('click',ev=>{const id=ev.target.dataset&&ev.target.dataset.copy;if(id)copy(document.getElementById(id).textContent,null,ev.target)});
 
 /* 메모 */
-const note=document.getElementById('note'),noteMsg=document.getElementById('noteMsg');
-note.value=store.get('manual-note')||'';
-note.addEventListener('input',()=>store.set('manual-note',note.value));
-document.getElementById('copyNote').addEventListener('click',e=>copy(note.value,noteMsg));
-document.getElementById('clearNote').addEventListener('click',()=>{if(note.value&&!note.dataset.sure){note.dataset.sure='1';noteMsg.textContent='한 번 더 누르면 지워집니다';setTimeout(()=>{delete note.dataset.sure;noteMsg.textContent=''},3000);return}note.value='';store.set('manual-note','');delete note.dataset.sure;noteMsg.textContent='비웠어요'});
+function bindMemo(){
+ const note=document.getElementById('note'),noteMsg=document.getElementById('noteMsg');
+ note.value=store.get('manual-note')||'';
+ note.addEventListener('input',()=>store.set('manual-note',note.value));
+ document.getElementById('copyNote').addEventListener('click',()=>copy(note.value,noteMsg));
+ let sure=false;
+ document.getElementById('clearNote').addEventListener('click',()=>{if(note.value&&!sure){sure=true;noteMsg.textContent='한 번 더 누르면 지워집니다';setTimeout(()=>{sure=false},3000);return}note.value='';store.set('manual-note','');sure=false;noteMsg.textContent='비웠어요'});
+}
+
+document.getElementById('log').innerHTML=LOG.map(l=>'<li><span class="num">'+l[0]+'</span> — '+l[1]+'</li>').join('');
+route(false);
 }
 </script>
 </body>
