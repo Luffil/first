@@ -90,6 +90,16 @@ button.ghost{background:transparent;color:var(--ink)}
 pre{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:14px;white-space:pre-wrap;font:15px/1.6 "Noto Sans KR",sans-serif;margin:8px 0}
 textarea{font:inherit;width:100%;min-height:180px;padding:12px;border:1.5px solid var(--ink);border-radius:10px;background:var(--bg);color:var(--ink)}
 .chk li{list-style:none;margin-left:-1.2em}.chk input{width:20px;height:20px;vertical-align:-4px;margin-right:8px;accent-color:var(--pink)}
+.flow{display:grid;gap:10px;margin:4px 0 6px}
+.frow{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:start;background:var(--ice);border-radius:14px;padding:12px 14px}
+.frow>b{font-size:17px;padding-top:6px}.frow>b small{display:block;font-size:12.5px;font-weight:400;color:var(--mute);line-height:1.35}
+.fsteps{display:flex;flex-wrap:wrap;gap:6px 4px;align-items:center;margin:0;padding:0;list-style:none}
+.fsteps li{display:flex;align-items:center;gap:4px}
+.fsteps li+li::before{content:"→";color:var(--mute);font-size:14px}
+.fstep{font:inherit;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 10px;min-height:44px;cursor:pointer;color:var(--ink)}
+.fstep b{display:block;font-size:15px}.fstep small{display:block;font-size:12.5px;color:var(--mute)}
+.fstep:hover{border-color:var(--ink)}
+@media(max-width:560px){.frow{grid-template-columns:1fr}.frow>b small{display:inline;margin-left:6px}}
 .hint{font-size:14px;color:var(--mute)}
 footer{background:var(--ice);font-size:14.5px;color:var(--mute)}
 @media(max-width:760px){.top{grid-template-columns:1fr}}
@@ -423,7 +433,25 @@ const ENTRIES=[
   checks:['새 근로계약서(2027 정비본)의 수습기간을 몇 개월로 쓰는지(양식은 빈칸)','지금까지 정리한 메일 메모의 위치와 실제 칸 이름','동행 6:1 기준: 어떤 동행(나들이·외부 프로그램·병원)에 적용하는지, 운전원도 인원에 넣는지','데이케어 급여제공기록지를 보호자에게 보내는 날짜와 방법(문자·밴드·우편 등)','입주비 청구서를 보호자에게 보내는 방법(문자·카톡·우편 등)']}
 ];
 
-const LOG=[['2026-12-09','보호자 발송 업무 추가: 입주비 청구서(국장님), 데이케어 급여제공기록지(사회복지사)'],['2026-12-09','본사 지침 탭에 어르신 동행 기준(6:1, 대표님 말씀) 추가'],['2026-12-09','회사 PC(케어링 스테이 폴더) 자료 반영: 입소 계약 6개 추가·보완, 근로계약 3개 추가, 영수증 정리·제출과 월마감, 월간 일정 탭(한 달 업무 달력), 본사 지침 탭(위임전결·보고·돈 원칙), 양식·자료 위치, 용어 17개 추가, 확인할 질문 정리'],['2026-12-08','탭 메뉴 + 업무 버튼 방식으로 화면 변경, 회사 PC에서 가져올 자료 목록 추가'],['2026-12-08','첫 정리: 쿠팡 결제 2가지, 증빙 기본, 입소 계약(단기·정기, 계약기간 계산기), 근로계약 기본, 메일 정리 양식, 확인할 질문 목록']];
+const LOG=[['2026-12-10','홈 화면에 전체 업무 흐름(입소·지출·인사·매달) 추가, Word 문서판(지점 공유용) 만들기 시작'],['2026-12-09','보호자 발송 업무 추가: 입주비 청구서(국장님), 데이케어 급여제공기록지(사회복지사)'],['2026-12-09','본사 지침 탭에 어르신 동행 기준(6:1, 대표님 말씀) 추가'],['2026-12-09','회사 PC(케어링 스테이 폴더) 자료 반영: 입소 계약 6개 추가·보완, 근로계약 3개 추가, 영수증 정리·제출과 월마감, 월간 일정 탭(한 달 업무 달력), 본사 지침 탭(위임전결·보고·돈 원칙), 양식·자료 위치, 용어 17개 추가, 확인할 질문 정리'],['2026-12-08','탭 메뉴 + 업무 버튼 방식으로 화면 변경, 회사 PC에서 가져올 자료 목록 추가'],['2026-12-08','첫 정리: 쿠팡 결제 2가지, 증빙 기본, 입소 계약(단기·정기, 계약기간 계산기), 근로계약 기본, 메일 정리 양식, 확인할 질문 목록']];
+
+
+/* 전체 업무 흐름 — 홈 화면과 Word 문서 첫 장에 같이 쓰임. id는 해당 업무 카드 */
+const FLOW=[
+ {name:'입소',desc:'상담 문의부터 퇴거 정산까지',steps:[
+  ['상담','입주상담기록지','contract-flow'],['요금 안내','2027 가격표·할인','fee-table'],['계약 종류','단기·한 달 살기·정기','contract-types'],
+  ['계약서·동의','계약서, 비용 동의','contract-flow'],['입주 서류','준비물·제출 서류','resident-docs'],['매월 수납','1일 청구 → 5일 납부 → 10일 미납 점검','resident-pay'],
+  ['갱신','만료 30일 전 확인','renewal'],['퇴거·정산','30일 전 신청, 10일 안 반환','move-out']]},
+ {name:'지출',desc:'물건 사기부터 월마감까지',steps:[
+  ['품목내역서','장바구니·금액 정리','spend-flow'],['본사 승인','운영관리팀 상신','spend-flow'],['결제','법인카드(쿠팡) 또는 무통장','coupang-card'],
+  ['검수','30만원 이상은 물품대장','spend-flow'],['영수증 등록','매주 월요일 마음손','receipt-submit'],['월마감','월초 PDF 제출, 말일 마감','month-close']]},
+ {name:'인사',desc:'채용 확정부터 퇴사까지',steps:[
+  ['입사 안내','문자, 서류 7종','hire-docs'],['근로계약','양식 고르기·서명','labor-forms'],['입사 처리','서류 확인, 큐라·마음손 등록','labor-flow'],
+  ['4대보험 취득','다음 달 15일까지','labor-flow'],['퇴사','사직서 1개월 전','labor-leave'],['퇴사 처리','상실신고, 퇴직금 14일 안','labor-leave']]},
+ {name:'매달',desc:'날짜가 정해진 일',steps:[
+  ['매주 월','마음손 주간 마감·영수증','month-calendar'],['1일','청구서 발송(국장님)','guardian-docs'],['5일','급여 지급, 입주비 납부 기한','month-calendar'],
+  ['10일','미납 점검, 원천세','month-calendar'],['15일','4대보험 신고 기한','month-calendar'],['24일','급여 1차 마감','month-calendar'],['말일','마음손 월간 마감','month-close']]}
+];
 
 
 /* 탭(분야) — 아이콘은 단순한 선 그림 */
@@ -488,6 +516,7 @@ function renderTab(id){
  let h='<section class="view">';
  if(t.id==='home'){
   h+='<button class="tbtn note" type="button" data-open="from-office-pc" aria-expanded="false">'+badge('check')+'<b>새로 들어온 내용: 회사 컴퓨터 자료 반영 결과</b><small>케어링 스테이 폴더 자료로 입소 계약, 근로계약, 영수증·월마감, 월간 일정, 본사 지침을 채웠습니다. 못 찾은 2가지도 여기 있습니다.</small></button>';
+  h+='<h2 style="margin-top:28px">전체 업무 흐름</h2><p class="vdesc">큰 흐름을 먼저 보고, 단계를 누르면 그 업무의 자세한 순서가 열립니다.</p><div class="flow">'+FLOW.map(f=>'<div class="frow"><b>'+f.name+'<small>'+f.desc+'</small></b><ol class="fsteps">'+f.steps.map(x=>'<li><button class="fstep" type="button" data-open="'+x[2]+'"><b>'+x[0]+'</b><small>'+x[1]+'</small></button></li>').join('')+'</ol></div>').join('')+'</div>';
   h+='<h2 style="margin-top:28px">무엇을 하려고 하나요?</h2><p class="vdesc">분야를 누르면 그 분야의 업무 버튼이 나옵니다.</p><div class="grid">'+
    TABS.filter(x=>x.id!=='home').map(x=>{const n=ENTRIES.filter(e=>e.sec===x.id).length;return '<button class="tbtn cat" type="button" data-tab="'+x.id+'">'+svg(x.id)+'<span><b>'+x.name+'</b><small>'+(x.id==='memo'?'새로 알게 된 것 적기':'업무 '+n+'개')+'</small></span></button>'}).join('')+'</div>'+
    '<p class="sub">이 매뉴얼 사용법</p><div class="grid">'+ENTRIES.filter(e=>e.sec==='start').map(tbtn).join('')+'</div>'+
