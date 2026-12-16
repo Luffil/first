@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-src 'self'">
+  <title>매뉴얼 메이커</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app" data-mode="browse">
+
+  <!-- 맨 위: 완성된 페이지가 왼쪽부터 차곡차곡 쌓입니다 -->
+  <header id="strip">
+    <div class="strip-head">
+      <span class="logo">📘 매뉴얼 메이커</span>
+      <label class="mtitle">
+        <span>매뉴얼 제목</span>
+        <input id="manualTitle" type="text" value="새 매뉴얼" spellcheck="false">
+        <kbd data-keys="manualTitle"></kbd>
+      </label>
+      <span id="pageCount" class="count"></span>
+    </div>
+    <div id="thumbs"></div>
+  </header>
+
+  <!-- 웹페이지 조작 도구줄 -->
+  <div id="toolbar">
+    <button class="tbtn" data-act="back" title="뒤로"><span>◀</span><kbd data-keys="back"></kbd></button>
+    <button class="tbtn" data-act="forward" title="앞으로"><span>▶</span><kbd data-keys="forward"></kbd></button>
+    <button class="tbtn" data-act="reload" title="새로고침"><span>⟳</span><kbd data-keys="reload"></kbd></button>
+    <button class="tbtn" data-act="home" title="시작 화면"><span>🏠</span><kbd data-keys="home"></kbd></button>
+    <input id="url" type="text" placeholder="사용할 웹페이지 주소를 입력하고 Enter (예: https://example.com)" spellcheck="false">
+    <kbd data-keys="urlFocus"></kbd>
+  </div>
+
+  <main id="stagewrap">
+    <div id="webwrap">
+      <webview id="web" src="start.html" partition="persist:manual"></webview>
+    </div>
+    <div id="editor">
+      <div id="sheetHost" tabindex="-1"><div id="sheetScale"><div id="sheet"></div></div></div>
+    </div>
+  </main>
+
+  <!-- 오른쪽 버튼 패널 -->
+  <aside id="panel">
+    <section data-modes="browse">
+      <button class="btn primary big" data-act="capture"><span class="ico">📸</span><span class="lbl">화면 캡처</span><span class="keys" data-keys="capture"></span></button>
+      <p class="hint">웹페이지를 원하는 화면으로 만든 뒤 누르면 바로 네모칸을 그릴 수 있어요.</p>
+    </section>
+
+    <section data-modes="edit">
+      <button class="btn primary big" data-act="done"><span class="ico">✅</span><span class="lbl">완료</span><span class="keys" data-keys="done"></span></button>
+      <button class="btn" data-act="cancel"><span class="ico">✖</span><span class="lbl">취소 (버리기)</span><span class="keys" data-keys="cancel"></span></button>
+      <p class="hint" id="editHint">화면을 <b>드래그</b>하면 네모칸과 번호가 생기고, 아래/옆에 설명칸이 자동으로 만들어져요.</p>
+      <h3>설명칸 위치</h3>
+      <div class="seg">
+        <button class="btn" data-act="layoutBelow"><span class="lbl">⬇ 아래</span><span class="keys" data-keys="layoutBelow"></span></button>
+        <button class="btn" data-act="layoutLeft"><span class="lbl">⬅ 왼쪽</span><span class="keys" data-keys="layoutLeft"></span></button>
+        <button class="btn" data-act="layoutRight"><span class="lbl">➡ 오른쪽</span><span class="keys" data-keys="layoutRight"></span></button>
+      </div>
+      <h3>칸 · 번호 고치기 <small id="editStatus"></small></h3>
+      <button class="btn" data-act="boxNumber"><span class="ico">🔢</span><span class="lbl">번호 고치기</span><span class="keys" data-keys="boxNumber"></span></button>
+      <button class="btn" data-act="color"><span class="ico"><i id="swatch"></i></span><span class="lbl">색상 바꾸기</span><span class="keys" data-keys="color"></span></button>
+      <button class="btn" data-act="deleteBox"><span class="ico">🗑</span><span class="lbl">선택한 칸 삭제</span><span class="keys" data-keys="deleteBox"></span></button>
+      <button class="btn" data-act="renumber"><span class="ico">①</span><span class="lbl">번호 다시 매기기</span><span class="keys" data-keys="renumber"></span></button>
+      <div class="pair">
+        <button class="btn" data-act="undo"><span class="lbl">↶ 실행취소</span><span class="keys" data-keys="undo"></span></button>
+        <button class="btn" data-act="redo"><span class="lbl">↷ 다시실행</span><span class="keys" data-keys="redo"></span></button>
+      </div>
+      <button class="btn" data-act="pageTitle"><span class="ico">✏️</span><span class="lbl">페이지 제목 쓰기</span><span class="keys" data-keys="pageTitle"></span></button>
+      <div class="pair">
+        <button class="btn" data-act="prevBox"><span class="lbl">▲ 이전 칸</span><span class="keys" data-keys="prevBox"></span></button>
+        <button class="btn" data-act="nextBox"><span class="lbl">▼ 다음 칸</span><span class="keys" data-keys="nextBox"></span></button>
+      </div>
+    </section>
+
+    <section data-modes="browse">
+      <h3>선택한 페이지 <small id="selStatus"></small></h3>
+      <button class="btn" data-act="editPage"><span class="ico">✏️</span><span class="lbl">수정하기</span><span class="keys" data-keys="editPage"></span></button>
+      <div class="pair">
+        <button class="btn" data-act="movePageLeft"><span class="lbl">◀ 앞으로</span><span class="keys" data-keys="movePageLeft"></span></button>
+        <button class="btn" data-act="movePageRight"><span class="lbl">뒤로 ▶</span><span class="keys" data-keys="movePageRight"></span></button>
+      </div>
+      <div class="pair">
+        <button class="btn" data-act="prevPage"><span class="lbl">← 이전 선택</span><span class="keys" data-keys="prevPage"></span></button>
+        <button class="btn" data-act="nextPage"><span class="lbl">다음 선택 →</span><span class="keys" data-keys="nextPage"></span></button>
+      </div>
+      <button class="btn danger" data-act="deletePage"><span class="ico">🗑</span><span class="lbl">페이지 삭제</span><span class="keys" data-keys="deletePage"></span></button>
+    </section>
+
+    <section data-modes="browse">
+      <h3>다 만들었으면 파일로 내보내기</h3>
+      <button class="btn export" data-act="exportPdf"><span class="ico">📕</span><span class="lbl">PDF로 만들기</span><span class="keys" data-keys="exportPdf"></span></button>
+      <button class="btn export" data-act="exportPptx"><span class="ico">📙</span><span class="lbl">PPT로 만들기</span><span class="keys" data-keys="exportPptx"></span></button>
+      <button class="btn export" data-act="exportHwpx"><span class="ico">📗</span><span class="lbl">HWPX로 만들기</span><span class="keys" data-keys="exportHwpx"></span></button>
+    </section>
+
+    <section data-modes="browse">
+      <h3>작업 관리</h3>
+      <div class="pair">
+        <button class="btn" data-act="save"><span class="lbl">💾 저장</span><span class="keys" data-keys="save"></span></button>
+        <button class="btn" data-act="open"><span class="lbl">📂 열기</span><span class="keys" data-keys="open"></span></button>
+      </div>
+      <button class="btn" data-act="newProject"><span class="ico">🆕</span><span class="lbl">새 매뉴얼 시작</span><span class="keys" data-keys="newProject"></span></button>
+    </section>
+
+    <section class="bottom">
+      <button class="btn" data-act="help"><span class="ico">⌨</span><span class="lbl">단축키 도움말</span><span class="keys" data-keys="help"></span></button>
+    </section>
+  </aside>
+
+  <div id="help" hidden><div class="help-card"></div></div>
+  <div id="toast" hidden></div>
+  <div id="flash"></div>
+  <div id="busy" hidden><div class="spin"></div><span id="busyMsg">처리 중…</span></div>
+</div>
+
+<script src="../src/shortcuts.js"></script>
+<script src="../src/layout.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

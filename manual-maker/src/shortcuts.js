@@ -1,0 +1,101 @@
+/*
+ * 단축키 정의 — 메인 프로세스(웹페이지 안에서 눌린 키 가로채기)와
+ * 화면(renderer)이 같은 표를 쓰도록 한 파일에 모아 둡니다.
+ *
+ * scope : 'all'(어디서나) | 'browse'(웹페이지 조작 중) | 'edit'(캡처 편집 중)
+ * field : true 이면 글자 입력칸에 커서가 있어도 동작
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.SC = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  const SHORTCUTS = [
+    // ── 웹페이지 조작 ───────────────────────────────
+    { id: 'capture',   keys: ['Insert', 'F8'],        scope: 'browse', field: true,  group: '웹페이지 조작', label: '화면 캡처 시작' },
+    { id: 'back',      keys: ['Alt+Left'],            scope: 'browse', field: true,  group: '웹페이지 조작', label: '뒤로' },
+    { id: 'forward',   keys: ['Alt+Right'],           scope: 'browse', field: true,  group: '웹페이지 조작', label: '앞으로' },
+    { id: 'reload',    keys: ['F5'],                  scope: 'browse', field: true,  group: '웹페이지 조작', label: '새로고침' },
+    { id: 'home',      keys: ['Alt+Home'],            scope: 'browse', field: true,  group: '웹페이지 조작', label: '시작 화면' },
+    { id: 'urlFocus',  keys: ['Ctrl+L'],              scope: 'browse', field: true,  group: '웹페이지 조작', label: '주소창으로 이동' },
+    // ── 완성된 페이지 관리 ───────────────────────────
+    { id: 'prevPage',  keys: ['Ctrl+PageUp'],         scope: 'browse', field: true,  group: '완성된 페이지', label: '이전 페이지 선택' },
+    { id: 'nextPage',  keys: ['Ctrl+PageDown'],       scope: 'browse', field: true,  group: '완성된 페이지', label: '다음 페이지 선택' },
+    { id: 'editPage',  keys: ['F2'],                  scope: 'browse', field: true,  group: '완성된 페이지', label: '선택한 페이지 수정' },
+    { id: 'movePageLeft',  keys: ['Alt+Shift+Left'],  scope: 'browse', field: true,  group: '완성된 페이지', label: '페이지 앞으로 보내기' },
+    { id: 'movePageRight', keys: ['Alt+Shift+Right'], scope: 'browse', field: true,  group: '완성된 페이지', label: '페이지 뒤로 보내기' },
+    { id: 'deletePage',keys: ['Ctrl+Delete'],         scope: 'browse', field: true,  group: '완성된 페이지', label: '선택한 페이지 삭제' },
+    // ── 캡처 편집 ──────────────────────────────────
+    { id: 'done',      keys: ['Ctrl+Enter'],          scope: 'edit',   field: true,  group: '캡처 편집', label: '완료 (맨 위에 쌓기)' },
+    { id: 'cancel',    keys: ['Escape'],              scope: 'edit',   field: true,  group: '캡처 편집', label: '취소 / 입력칸 빠져나가기' },
+    { id: 'deleteBox', keys: ['Delete', 'Backspace'], scope: 'edit',   field: false, group: '캡처 편집', label: '선택한 칸 삭제' },
+    { id: 'undo',      keys: ['Ctrl+Z'],              scope: 'edit',   field: false, group: '캡처 편집', label: '실행 취소' },
+    { id: 'redo',      keys: ['Ctrl+Y', 'Ctrl+Shift+Z'], scope: 'edit', field: false, group: '캡처 편집', label: '다시 실행' },
+    { id: 'renumber',  keys: ['Ctrl+R'],              scope: 'edit',   field: true,  group: '캡처 편집', label: '번호 1부터 다시 매기기' },
+    { id: 'color',     keys: ['Alt+C'],               scope: 'edit',   field: true,  group: '캡처 편집', label: '칸 색상 바꾸기' },
+    { id: 'boxNumber', keys: ['Alt+N'],               scope: 'edit',   field: true,  group: '캡처 편집', label: '선택한 칸 번호 고치기' },
+    { id: 'nextBox',   keys: ['Alt+Down'],            scope: 'edit',   field: true,  group: '캡처 편집', label: '다음 칸 설명으로 이동' },
+    { id: 'prevBox',   keys: ['Alt+Up'],              scope: 'edit',   field: true,  group: '캡처 편집', label: '이전 칸 설명으로 이동' },
+    { id: 'pageTitle', keys: ['F2'],                  scope: 'edit',   field: true,  group: '캡처 편집', label: '페이지 제목 입력' },
+    { id: 'layoutBelow', keys: ['Alt+1'],             scope: 'edit',   field: true,  group: '캡처 편집', label: '설명 위치: 아래' },
+    { id: 'layoutLeft',  keys: ['Alt+2'],             scope: 'edit',   field: true,  group: '캡처 편집', label: '설명 위치: 왼쪽' },
+    { id: 'layoutRight', keys: ['Alt+3'],             scope: 'edit',   field: true,  group: '캡처 편집', label: '설명 위치: 오른쪽' },
+    // ── 내보내기 / 파일 ─────────────────────────────
+    { id: 'exportPdf',  keys: ['Ctrl+P'],             scope: 'all',    field: true,  group: '내보내기 · 파일', label: 'PDF로 만들기' },
+    { id: 'exportPptx', keys: ['Ctrl+Shift+P'],       scope: 'all',    field: true,  group: '내보내기 · 파일', label: 'PPT로 만들기' },
+    { id: 'exportHwpx', keys: ['Ctrl+Shift+H'],       scope: 'all',    field: true,  group: '내보내기 · 파일', label: 'HWPX(한글)로 만들기' },
+    { id: 'save',       keys: ['Ctrl+S'],             scope: 'all',    field: true,  group: '내보내기 · 파일', label: '작업 저장' },
+    { id: 'open',       keys: ['Ctrl+O'],             scope: 'all',    field: true,  group: '내보내기 · 파일', label: '작업 불러오기' },
+    { id: 'newProject', keys: ['Ctrl+N'],             scope: 'all',    field: true,  group: '내보내기 · 파일', label: '새 매뉴얼' },
+    { id: 'manualTitle',keys: ['Ctrl+T'],             scope: 'all',    field: true,  group: '내보내기 · 파일', label: '매뉴얼 제목 입력' },
+    { id: 'help',       keys: ['F1'],                 scope: 'all',    field: true,  group: '내보내기 · 파일', label: '단축키 도움말' },
+  ];
+
+  const KEYMAP = { ' ': 'Space', ArrowLeft: 'Left', ArrowRight: 'Right', ArrowUp: 'Up', ArrowDown: 'Down', Esc: 'Escape', Del: 'Delete', Ins: 'Insert' };
+
+  /** e = { key, ctrl, shift, alt, meta } → 'Ctrl+Alt+Shift+Key' */
+  function combo(e) {
+    let k = KEYMAP[e.key] || e.key;
+    if (!k || ['Control', 'Shift', 'Alt', 'Meta'].includes(k)) return '';
+    if (k.length === 1) k = k.toUpperCase();
+    const p = [];
+    if (e.ctrl || e.meta) p.push('Ctrl');
+    if (e.alt) p.push('Alt');
+    if (e.shift) p.push('Shift');
+    p.push(k);
+    return p.join('+');
+  }
+
+  function inScope(s, mode) { return s.scope === 'all' || s.scope === mode; }
+
+  /** 현재 모드에서 이 키 조합에 해당하는 단축키 id (없으면 null). inField: 입력칸에 커서가 있는지 */
+  function find(e, mode, inField) {
+    const c = combo(e);
+    if (!c) return null;
+    for (const s of SHORTCUTS) {
+      if (!inScope(s, mode)) continue;
+      if (inField && !s.field) continue;
+      if (s.keys.includes(c)) return s.id;
+    }
+    return null;
+  }
+
+  /** 웹페이지(webview) 안에서 눌렸을 때: 일반 타이핑을 방해하지 않는 조합만 가로챈다 */
+  function findForWebview(e, mode) {
+    const id = find(e, mode, true);
+    if (!id) return null;
+    const c = combo(e);
+    const safe = /^(Ctrl|Alt)\+/.test(c) || /^(Insert|F\d+)$/.test(c);
+    return safe ? id : null;
+  }
+
+  function pretty(k) {
+    return k.replace(/Left/g, '←').replace(/Right/g, '→').replace(/Up$/, '↑').replace(/Down$/, '↓')
+      .replace('Escape', 'Esc').replace('PageUp', 'PgUp').replace('PageDown', 'PgDn').replace(/\+/g, ' + ');
+  }
+  function label(id) {
+    const s = SHORTCUTS.find((x) => x.id === id);
+    return s ? s.keys.map(pretty) : [];
+  }
+
+  return { SHORTCUTS, combo, find, findForWebview, pretty, label };
+});

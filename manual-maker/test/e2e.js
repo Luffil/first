@@ -1,0 +1,163 @@
+// 실제 Electron 창을 띄워 사용자처럼 조작하는 통합 테스트 (리눅스: xvfb-run node test/e2e.js)
+const { _electron: electron } = require('playwright');
+const path = require('path');
+const { execSync } = require('child_process');
+const realKey = (k) => execSync(`xdotool mousemove 500 700 key ${k}`, { env: process.env });
+const realType = (s) => execSync(`xdotool type --delay 40 ${s}`, { env: process.env });
+const fs = require('fs');
+const assert = require('assert');
+
+const ROOT = path.join(__dirname, '..');
+const OUT = process.env.OUT || '/tmp/mm-out';
+fs.rmSync(OUT, { recursive: true, force: true });
+fs.mkdirSync(OUT, { recursive: true });
+
+(async () => {
+  const app = await electron.launch({
+    executablePath: require('electron'),
+    args: [ROOT, '--no-sandbox'],
+    env: { ...process.env, MM_TEST_DIR: OUT },
+  });
+  const win = await app.firstWindow();
+  const errors = [];
+  win.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  win.on('pageerror', (e) => errors.push(String(e)));
+  await win.setViewportSize({ width: 1600, height: 960 });
+  await win.waitForSelector('#web');
+  const shot = (n) => win.screenshot({ path: path.join(OUT, n + '.png') });
+  const mode = () => win.evaluate(() => document.querySelector('#app').dataset.mode);
+  const pages = () => win.evaluate(() => window.__mm.state.project.pages.length);
+
+  // 1) 웹페이지 열기 (주소창 + Enter)
+  const fixture = 'file://' + path.join(__dirname, 'fixture.html');
+  await win.click('#url');
+  await win.fill('#url', fixture);
+  await win.keyboard.press('Enter');
+  await win.waitForTimeout(1500);
+  await shot('01-browse');
+
+  // 2) Insert 로 캡처 → 편집 모드
+  // 웹페이지 안에 포커스가 있는 상태에서 진짜 키보드(X11) 입력으로 Insert → 메인 프로세스가 가로채야 한다
+  const wb0 = await win.locator('#web').boundingBox();
+  await win.mouse.click(wb0.x + 160, wb0.y + 150);
+  await win.waitForTimeout(300);
+  realType('hong');
+  await win.waitForTimeout(300);
+  realKey('Insert');
+  await win.waitForSelector('#app[data-mode="edit"]', { timeout: 8000 });
+  assert.equal(await mode(), 'edit');
+  await win.waitForSelector('.imgwrap');
+  await shot('02-edit-empty');
+
+  // 3) 드래그로 박스 3개
+  const drag = async (x1, y1, x2, y2) => {
+    const wrap = await win.locator('.imgwrap').boundingBox();
+    await win.mouse.move(wrap.x + wrap.width * x1, wrap.y + wrap.height * y1);
+    await win.mouse.down();
+    await win.mouse.move(wrap.x + wrap.width * ((x1 + x2) / 2), wrap.y + wrap.height * ((y1 + y2) / 2), { steps: 4 });
+    await win.mouse.move(wrap.x + wrap.width * x2, wrap.y + wrap.height * y2, { steps: 4 });
+    await win.mouse.up();
+  };
+  await drag(0.04, 0.24, 0.45, 0.38);
+  await win.keyboard.type('이름과 연락처를 입력합니다.\n필수 항목입니다.');
+  await drag(0.04, 0.46, 0.45, 0.58);
+  await win.keyboard.type('회원 등급을 선택하세요');
+  await drag(0.04, 0.64, 0.2, 0.78);
+  await win.keyboard.type('저장 버튼을 누르면 회원이 등록됩니다. 등록 결과는 아래에 표시됩니다.');
+  const boxes = await win.evaluate(() => window.__mm.state.cur.boxes.map((b) => [b.num, b.text.slice(0, 8)]));
+  assert.deepEqual(boxes.map((b) => b[0]), [1, 2, 3], '자동 번호 1,2,3');
+  await win.keyboard.press('Escape');            // 입력칸에서 빠져나오기 (취소 아님)
+  assert.equal(await mode(), 'edit');
+  await win.keyboard.press('F2');
+  await win.keyboard.type('1. 회원 등록하기');
+  await win.keyboard.press('Escape');
+  await shot('03-edit-below');
+
+  // 4) 레이아웃 변경 (Alt+2) + 번호 수정 + 삭제 후 되돌리기
+  await win.keyboard.press('Alt+2');
+  await shot('04-edit-left');
+  await win.keyboard.press('Alt+3');
+  await win.keyboard.press('Alt+1');
+  await win.click('.note:nth-of-type(3) .numin', { clickCount: 1 }).catch(() => {});
+  // 번호 2↔3 서로 바꾸기
+  await win.evaluate(() => { const i = [...document.querySelectorAll('.numin')][2]; i.focus(); i.value = '2'; i.dispatchEvent(new Event('change')); });
+  const nums = await win.evaluate(() => window.__mm.state.cur.boxes.map((b) => b.num));
+  assert.deepEqual(nums, [1, 3, 2], '번호 교환');
+  await win.keyboard.press('Control+z');
+  assert.deepEqual(await win.evaluate(() => window.__mm.state.cur.boxes.map((b) => b.num)), [1, 2, 3], '실행취소');
+
+  // 4-2) 크기 조절 · 이동 · 삭제 후 번호 정리 · 되돌리기
+  await win.evaluate(() => { document.activeElement && document.activeElement.blur(); });
+  await win.locator('.imgwrap').click({ position: { x: 5, y: 5 } }).catch(() => {});   // 빈 곳 클릭 = 선택 해제 (작은 드래그는 무시)
+  const bx = await win.locator('.box').nth(0).boundingBox();
+  await win.mouse.click(bx.x + bx.width / 2, bx.y + bx.height / 2);                  // 1번 칸 선택(클릭)
+  await win.keyboard.press('Escape');
+  const hb = await win.locator('.box.sel .handle[data-d="e"]').boundingBox();
+  const w0 = await win.evaluate(() => window.__mm.state.cur.boxes.find((b) => b.num === 1).w);
+  await win.mouse.move(hb.x + 5, hb.y + 5); await win.mouse.down(); await win.mouse.move(hb.x + 65, hb.y + 5, { steps: 5 }); await win.mouse.up();
+  const w1 = await win.evaluate(() => window.__mm.state.cur.boxes.find((b) => b.num === 1).w);
+  assert.ok(w1 > w0 + 10, `크기 조절 ${w0} → ${w1}`);
+  const x0 = await win.evaluate(() => window.__mm.state.cur.boxes.find((b) => b.num === 1).x);
+  const bb = await win.locator('.box.sel').boundingBox();
+  await win.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await win.mouse.down(); await win.mouse.move(bb.x + bb.width / 2 + 40, bb.y + bb.height / 2, { steps: 5 }); await win.mouse.up();
+  assert.ok((await win.evaluate(() => window.__mm.state.cur.boxes.find((b) => b.num === 1).x)) > x0 + 10, '이동');
+  await win.evaluate(() => document.activeElement && document.activeElement.blur());
+  await win.keyboard.press('Alt+ArrowDown');                       // 다음 칸 설명으로
+  await win.keyboard.press('Escape');                         // 입력칸 빠져나오기
+  await win.keyboard.press('Delete');
+  const left = await win.evaluate(() => window.__mm.state.cur.boxes.map((b) => b.num).sort());
+  assert.deepEqual(left, [1, 2], '삭제 후 번호가 1부터 이어짐: ' + left);
+  await win.keyboard.press('Control+z');
+  assert.equal(await win.evaluate(() => window.__mm.state.cur.boxes.length), 3, '삭제 되돌리기');
+  await shot('04b-edit-moved');
+
+  // 5) 완료 → 쌓이기
+  await win.keyboard.press('Control+Enter');
+  await win.waitForSelector('#app[data-mode="browse"]');
+  assert.equal(await pages(), 1);
+  await shot('05-browse-after-1');
+
+  // 6) 웹페이지에서 버튼 누르고(내용 변화) 두 번째 캡처 — 웹페이지 안에 포커스가 있는 상태에서 Insert
+  const web = win.locator('#web');
+  const wb = await web.boundingBox();
+  await win.mouse.click(wb.x + 160, wb.y + 204);        // 연락처 입력칸 클릭 (webview 안)
+  await win.waitForTimeout(300);
+  realType('010');
+  realKey('F8');
+  await win.waitForSelector('#app[data-mode="edit"]', { timeout: 8000 });
+  await win.waitForSelector('.imgwrap');
+  const w2 = await win.locator('.imgwrap').boundingBox();
+  await win.mouse.move(w2.x + w2.width * 0.05, w2.y + w2.height * 0.2);
+  await win.mouse.down(); await win.mouse.move(w2.x + w2.width * 0.4, w2.y + w2.height * 0.3, { steps: 6 }); await win.mouse.up();
+  await win.keyboard.type('입력한 이름이 보입니다');
+  await win.keyboard.press('Control+Enter');
+  await win.waitForSelector('#app[data-mode="browse"]');
+  assert.equal(await pages(), 2);
+
+  // 7) 첫 페이지 다시 수정 (썸네일 클릭) → 제목 바꾸고 완료
+  await win.click('.thumb >> nth=0');
+  await win.waitForSelector('#app[data-mode="edit"]');
+  assert.equal(await win.evaluate(() => window.__mm.state.cur.boxes.length), 3);
+  await shot('06-reedit');
+  await win.keyboard.press('Control+Enter');
+  await win.waitForSelector('#app[data-mode="browse"]');
+  await shot('07-browse-two-pages');
+
+  // 8) 내보내기 3종 + 저장
+  realKey('ctrl+p');
+  await win.waitForFunction(() => /PDF 파일을 저장/.test(document.querySelector('#toast').textContent), null, { timeout: 30000 });
+  realKey('ctrl+shift+p');
+  await win.waitForFunction(() => /PPT 파일을 저장/.test(document.querySelector('#toast').textContent), null, { timeout: 30000 });
+  realKey('ctrl+shift+h');
+  await win.waitForFunction(() => /HWPX\) 파일을 저장/.test(document.querySelector('#toast').textContent), null, { timeout: 30000 });
+  realKey('ctrl+s');
+  await win.waitForFunction(() => /작업을 저장/.test(document.querySelector('#toast').textContent), null, { timeout: 15000 });
+  realKey('F1');
+  await win.waitForTimeout(200);
+  await shot('08-help');
+
+  console.log('files:', fs.readdirSync(OUT));
+  console.log('console errors:', errors);
+  await app.close();
+  console.log('E2E OK');
+})().catch((e) => { console.error('E2E FAIL', e); process.exit(1); });
