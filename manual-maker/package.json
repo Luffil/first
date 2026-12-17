@@ -9,7 +9,7 @@
     "start": "electron .",
     "start:linux": "electron . --no-sandbox",
     "test": "node test/unit.js",
-    "dist": "electron-builder --win portable"
+    "dist": "electron-builder --win"
   },
   "dependencies": {
     "jszip": "^3.10.1",
@@ -33,6 +33,12 @@
     "win": {
       "target": [
         {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
           "target": "portable",
           "arch": [
             "x64"
@@ -42,11 +48,21 @@
       "signAndEditExecutable": false
     },
     "portable": {
-      "artifactName": "ManualMaker.exe"
+      "artifactName": "ManualMaker-Portable.exe"
     },
     "directories": {
       "output": "dist"
     },
-    "asar": true
+    "asar": true,
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "매뉴얼 메이커",
+      "artifactName": "ManualMaker-Setup.exe",
+      "deleteAppDataOnUninstall": false
+    }
   }
 }

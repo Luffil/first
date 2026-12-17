@@ -30,5 +30,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ManualMaker-exe
-          path: manual-maker/dist/ManualMaker.exe
+          path: |
+            manual-maker/dist/ManualMaker-Setup.exe
+            manual-maker/dist/ManualMaker-Portable.exe
           retention-days: 30

@@ -167,6 +167,8 @@ fs.mkdirSync(OUT, { recursive: true });
   await win.waitForTimeout(200);
   await shot('08-help');
 
+  const saved = JSON.parse(fs.readFileSync(path.join(OUT, '새 매뉴얼.manual.json'), 'utf8'));
+  assert.ok(saved.pages.length === 2 && saved.pages.every((p) => /^data:image\/jpeg/.test(p.thumb)), '저장 파일에 미리보기가 들어 있다');
   console.log('files:', fs.readdirSync(OUT));
   console.log('console errors:', errors);
   await app.close();

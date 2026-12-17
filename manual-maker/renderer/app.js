@@ -494,7 +494,7 @@
   /* ───────────────────────── 저장 · 불러오기 ───────────────────────── */
   const projectJson = () => JSON.stringify({
     app: 'manual-maker', version: 1, name: state.project.name, settings: state.project.settings,
-    pages: state.project.pages.map(({ id, title, layout, img, imgW, imgH, boxes }) => ({ id, title, layout, img, imgW, imgH, boxes })),
+    pages: state.project.pages.map(({ id, title, layout, img, imgW, imgH, boxes, thumb }) => ({ id, title, layout, img, imgW, imgH, boxes, thumb })),
   });
   let autoTimer = null;
   function autosave() { clearTimeout(autoTimer); autoTimer = setTimeout(() => api.autosaveWrite(projectJson()).catch(() => {}), 500); }
@@ -502,13 +502,17 @@
   async function loadProject(json) {
     const d = JSON.parse(json);
     if (!d || d.app !== 'manual-maker' || !Array.isArray(d.pages)) throw new Error('매뉴얼 작업 파일이 아닙니다');
-    const pages = d.pages.map((p) => ({ id: p.id || uid(), title: p.title || '', layout: p.layout || 'below', img: p.img, imgW: p.imgW, imgH: p.imgH, boxes: p.boxes || [] }));
-    for (const p of pages) p.thumb = await makeThumb(p);
+    const pages = d.pages.map((p) => ({ id: p.id || uid(), title: p.title || '', layout: p.layout || 'below', img: p.img, imgW: p.imgW, imgH: p.imgH, boxes: p.boxes || [], thumb: p.thumb || '' }));
     state.project = { name: d.name || '새 매뉴얼', pages, settings: sanitizeSettings(d.settings) };
     state.lastTitle = pages.length ? pages[pages.length - 1].title : '';
     state.sel = pages.length ? 0 : -1;
     $('#manualTitle').value = state.project.name;
     renderStrip(); updatePanel();
+    // 미리보기가 저장돼 있지 않은 옛 파일만, 화면을 먼저 보여 준 뒤 뒤에서 만든다
+    for (const p of pages) {
+      if (p.thumb) continue;
+      try { p.thumb = await makeThumb(p); renderStrip(); } catch (e) { /* 그림을 못 읽으면 건너뜀 */ }
+    }
   }
 
   /* ───────────────────────── 내보내기 ───────────────────────── */
