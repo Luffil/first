@@ -35,6 +35,9 @@ button, input, textarea { font-family: inherit; }
 .tbtn { display: flex; flex-direction: column; align-items: center; min-width: 52px; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 3px 6px 2px; cursor: pointer; font-size: 15px; line-height: 1.1; }
 .tbtn:hover { background: #eef4ff; border-color: var(--blue); }
 .tbtn kbd { font-size: 10px; margin-top: 1px; }
+.zoombar { display: flex; gap: 6px; margin-left: 6px; padding-left: 8px; border-left: 1px solid var(--line); }
+.zoomval { min-width: 64px; }
+.zoomval span { font-size: 14px; font-weight: 800; color: var(--blue-d); }
 #url { flex: 1; border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; font-size: 14px; background: #fff; }
 #url:focus { outline: 2px solid var(--blue); border-color: transparent; }
 

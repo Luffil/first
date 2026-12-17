@@ -16,6 +16,10 @@
     { id: 'forward',   keys: ['Alt+Right'],           scope: 'browse', field: true,  group: '웹페이지 조작', label: '앞으로' },
     { id: 'reload',    keys: ['F5'],                  scope: 'browse', field: true,  group: '웹페이지 조작', label: '새로고침' },
     { id: 'home',      keys: ['Alt+Home'],            scope: 'browse', field: true,  group: '웹페이지 조작', label: '시작 화면' },
+    { id: 'zoomOut',   keys: ['Ctrl+-'],            scope: 'browse', field: true,  group: '웹페이지 조작', label: '웹페이지 줄이기 (한 화면에 더 많이)' },
+    { id: 'zoomIn',    keys: ['Ctrl+='],            scope: 'browse', field: true,  group: '웹페이지 조작', label: '웹페이지 키우기' },
+    { id: 'zoomReset', keys: ['Ctrl+0'],            scope: 'browse', field: true,  group: '웹페이지 조작', label: '웹페이지 원래 크기(100%)' },
+    { id: 'fullscreen',keys: ['F11'],               scope: 'all',    field: true,  group: '웹페이지 조작', label: '전체화면 켜기/끄기' },
     { id: 'urlFocus',  keys: ['Ctrl+L'],              scope: 'browse', field: true,  group: '웹페이지 조작', label: '주소창으로 이동' },
     // ── 완성된 페이지 관리 ───────────────────────────
     { id: 'prevPage',  keys: ['Ctrl+PageUp'],         scope: 'browse', field: true,  group: '완성된 페이지', label: '이전 페이지 선택' },

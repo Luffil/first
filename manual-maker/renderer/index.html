@@ -31,6 +31,12 @@
     <button class="tbtn" data-act="home" title="시작 화면"><span>🏠</span><kbd data-keys="home"></kbd></button>
     <input id="url" type="text" placeholder="사용할 웹페이지 주소를 입력하고 Enter (예: https://example.com)" spellcheck="false">
     <kbd data-keys="urlFocus"></kbd>
+    <div class="zoombar" title="웹페이지를 줄이면 한 화면에 더 많은 내용이 들어가서 캡처에도 그대로 담겨요">
+      <button class="tbtn" data-act="zoomOut"><span>−</span><kbd data-keys="zoomOut"></kbd></button>
+      <button class="tbtn zoomval" data-act="zoomReset"><span id="zoomLbl">100%</span><kbd data-keys="zoomReset"></kbd></button>
+      <button class="tbtn" data-act="zoomIn"><span>＋</span><kbd data-keys="zoomIn"></kbd></button>
+      <button class="tbtn" data-act="fullscreen"><span>⛶</span><kbd data-keys="fullscreen"></kbd></button>
+    </div>
   </div>
 
   <main id="stagewrap">

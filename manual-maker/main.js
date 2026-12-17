@@ -52,6 +52,7 @@ function createWindow() {
       webviewTag: true,
     },
   });
+  if (!TEST_DIR) win.maximize();   // 처음부터 화면을 꽉 채워 웹페이지가 더 넓게 보이게
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   win.on('closed', () => { win = null; });
 }
@@ -63,6 +64,11 @@ app.on('web-contents-created', (_e, contents) => {
   contents.setWindowOpenHandler(({ url }) => {
     if (/^https?:|^file:/i.test(url)) contents.loadURL(url);
     return { action: 'deny' };
+  });
+  // Ctrl + 마우스 휠: 위로 = 키우기, 아래로 = 줄이기 (위쪽 배율 버튼과 같은 동작)
+  contents.on('zoom-changed', (_event, direction) => {
+    const host = contents.hostWebContents || (win && win.webContents);
+    if (host && !host.isDestroyed()) host.send('shortcut', direction === 'in' ? 'zoomIn' : 'zoomOut');
   });
   contents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown' || input.isAutoRepeat) return;
@@ -84,6 +90,7 @@ app.whenReady().then(() => {
 app.on('window-all-closed', () => app.quit());
 
 // ───────────────────────── IPC ─────────────────────────
+ipcMain.on('toggle-fullscreen', () => { if (win) win.setFullScreen(!win.isFullScreen()); });
 ipcMain.on('set-mode', (_e, m) => { mode = m === 'edit' ? 'edit' : 'browse'; });
 
 // 웹페이지 화면을 PNG로 캡처

@@ -125,6 +125,27 @@ fs.mkdirSync(OUT, { recursive: true });
   const stg = await win.evaluate(() => ({ s: window.__mm.state.project.settings, r: window.__mm.state.reuseTitle, n: window.__mm.state.autoNum }));
   assert.deepEqual(stg, { s: { titleSize: 22, noteMax: 17 }, r: true, n: true }, '글씨 크기 / 이어쓰기 설정');
 
+  // 5-3) 웹페이지 배율: Ctrl+- 로 75% 까지 줄이면 페이지 안에서 보이는 가로 폭이 1/0.75 배가 된다
+  const innerW = () => win.evaluate(() => document.querySelector('#web').executeJavaScript('innerWidth'));
+  const w100 = await innerW();
+  realKey('ctrl+minus'); realKey('ctrl+minus'); realKey('ctrl+minus');
+  await win.waitForTimeout(500);
+  assert.equal(await win.evaluate(() => window.__mm.state.zoom), 0.75, '배율 75%');
+  const w75 = await innerW();
+  assert.ok(Math.abs(w75 / w100 - 1 / 0.75) < 0.03, `배율 적용: ${w100} → ${w75}`);
+  realKey('ctrl+0');
+  await win.waitForTimeout(400);
+  assert.equal(await innerW(), w100, '100% 로 복귀');
+
+  // 5-4) Ctrl + 마우스 휠 (진짜 마우스 입력): 아래로 = 줄이기, 위로 = 키우기
+  const wheel = (btn) => execSync(`xdotool mousemove 600 520 keydown ctrl click ${btn} keyup ctrl`, { env: process.env });
+  wheel(5);
+  await win.waitForTimeout(500);
+  assert.equal(await win.evaluate(() => window.__mm.state.zoom), 0.9, 'Ctrl+휠 아래로 → 90%');
+  wheel(4);
+  await win.waitForTimeout(500);
+  assert.equal(await win.evaluate(() => window.__mm.state.zoom), 1, 'Ctrl+휠 위로 → 100%');
+
   // 6) 웹페이지에서 버튼 누르고(내용 변화) 두 번째 캡처 — 웹페이지 안에 포커스가 있는 상태에서 Insert
   const web = win.locator('#web');
   const wb = await web.boundingBox();

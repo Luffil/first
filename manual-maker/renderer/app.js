@@ -68,6 +68,24 @@
     urlInput.value = url === START ? '' : url;
     if (/^https?:/i.test(url)) localStorage.setItem('mm.lastUrl', url);
   }
+  /* 웹페이지 배율: 줄이면 한 화면에 더 많이 보이고 캡처에도 그대로 담긴다 */
+  const ZOOMS = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5];
+  const savedZoom = parseFloat(localStorage.getItem('mm.zoom'));
+  state.zoom = ZOOMS.includes(savedZoom) ? savedZoom : 1;
+  function applyZoom() {
+    try { web.setZoomFactor(state.zoom); } catch (e) { /* 페이지가 준비되기 전이면 dom-ready 때 다시 적용 */ }
+    $('#zoomLbl').textContent = Math.round(state.zoom * 100) + '%';
+  }
+  function setZoom(z) {
+    state.zoom = z; localStorage.setItem('mm.zoom', String(z)); applyZoom();
+    toast(`웹페이지 ${Math.round(z * 100)}%` + (z < 1 ? ' — 한 화면에 더 많이 담겨요 (글씨는 작게 찍혀요)' : ''));
+  }
+  function stepZoom(dir) {
+    const i = ZOOMS.indexOf(state.zoom);
+    const j = Math.max(0, Math.min(ZOOMS.length - 1, i + dir));
+    if (j === i) toast(`더 ${dir < 0 ? '줄일' : '키울'} 수 없어요 (${Math.round(state.zoom * 100)}%)`, 'warn'); else setZoom(ZOOMS[j]);
+  }
+  ['dom-ready', 'did-navigate', 'did-finish-load'].forEach((ev) => web.addEventListener(ev, applyZoom));   // 다른 사이트로 옮기면 배율이 풀리므로 다시 적용
   web.addEventListener('did-navigate', (e) => onNav(e.url));
   web.addEventListener('did-navigate-in-page', (e) => { if (e.isMainFrame !== false) onNav(e.url); });
   web.addEventListener('did-fail-load', (e) => {
@@ -640,6 +658,10 @@
     forward: () => { if (web.canGoForward()) web.goForward(); },
     reload: () => web.reload(),
     home: () => web.loadURL(START),
+    zoomOut: () => stepZoom(-1),
+    zoomIn: () => stepZoom(1),
+    zoomReset: () => setZoom(1),
+    fullscreen: () => api.toggleFullscreen(),
     urlFocus: () => { urlInput.focus(); urlInput.select(); },
     /* 완성된 페이지 */
     prevPage: () => stepPage(-1),
@@ -823,6 +845,7 @@
   /* ───────────────────────── 시작 ───────────────────────── */
   buildHelp();
   labelKeys();
+  applyZoom();
   updatePanel();
   renderStrip();
   api.setMode('browse');

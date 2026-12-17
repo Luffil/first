@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('api', {
   capture: (wcId) => ipcRenderer.invoke('capture', wcId),
+  toggleFullscreen: () => ipcRenderer.send('toggle-fullscreen'),
   setMode: (m) => ipcRenderer.send('set-mode', m),
   onShortcut: (cb) => ipcRenderer.on('shortcut', (_e, id) => cb(id)),
   autosaveWrite: (json) => ipcRenderer.invoke('autosave:write', json),
