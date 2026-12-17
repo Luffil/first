@@ -122,24 +122,20 @@
     const n = parseInt(hex.slice(1), 16);
     return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
   }
+  /** 번호표(색 원 + 흰 테두리 + 번호). u = 화면 1px 이 그림 몇 px 인지, r = 반지름(그림 px) */
   function drawBadge(g, cx, cy, r, color, num, u) {
     g.fillStyle = color; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
     g.strokeStyle = '#fff'; g.lineWidth = 2 * u; g.beginPath(); g.arc(cx, cy, r - u, 0, Math.PI * 2); g.stroke();
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
     const s = String(num);
-    g.font = `800 ${(s.length > 2 ? 10 : s.length > 1 ? 12.5 : 14) * u}px ${L.FONT}`;
+    g.font = `800 ${r * (s.length > 2 ? 0.74 : s.length > 1 ? 0.92 : 1.02)}px ${L.FONT}`;
     g.fillText(s, cx, cy + 0.5 * u);
   }
+  /** HWPX 용: 번호표만 담은 투명 PNG (3배 해상도) */
   function badgePng(num, color) {
     const S = 3, c = document.createElement('canvas');
     c.width = c.height = L.BADGE_D * S;
-    const g = c.getContext('2d'), r = c.width / 2;
-    g.fillStyle = color; g.beginPath(); g.arc(r, r, r, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = '#fff'; g.lineWidth = 2 * S; g.beginPath(); g.arc(r, r, r - S, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const s = String(num);
-    g.font = `800 ${(s.length > 2 ? 11 : s.length > 1 ? 14 : 15) * S}px ${L.FONT}`;
-    g.fillText(s, r, r + 0.5 * S);
+    drawBadge(c.getContext('2d'), c.width / 2, c.width / 2, c.width / 2, color, num, S);
     return c.toDataURL('image/png');
   }
 
@@ -452,26 +448,27 @@
   }
 
   /* ───────────────────────── 패널 상태 ───────────────────────── */
-  function updatePanel() {
+  /** 모든 버튼 옆에 단축키 표시 (data-keys = 단축키 id) */
+  function labelKeys() {
     $$('[data-keys]').forEach((e) => {
-      if (e.dataset.done) return;
       const ks = SC.label(e.dataset.keys);
       if (e.tagName === 'KBD') e.textContent = ks[0] || '';
       else ks.forEach((k) => e.appendChild(el('kbd', '', { textContent: k })));
-      e.dataset.done = '1';
     });
+  }
+  /** 버튼 하나를 (조건에 따라) 흐리게 */
+  const off = (act, cond) => $(`[data-act="${act}"]`).classList.toggle('off', !!cond);
+
+  function updatePanel() {
     const p = state.cur;
     if (state.mode === 'edit' && p) {
       $$('[data-act^="layout"]').forEach((b) => b.classList.toggle('on', b.dataset.act === 'layout' + p.layout[0].toUpperCase() + p.layout.slice(1)));
       const sb = p.boxes.find((b) => b.id === state.selBox);
       $('#editStatus').textContent = `칸 ${p.boxes.length}개` + (sb ? ` · ${sb.num}번 선택` : '');
-      $('[data-act="deleteBox"]').classList.toggle('off', !sb);
-      $('[data-act="boxNumber"]').classList.toggle('off', !sb);
-      $('[data-act="undo"]').classList.toggle('off', state.hist.idx <= 0);
-      $('[data-act="redo"]').classList.toggle('off', state.hist.idx >= state.hist.stack.length - 1);
-      $('[data-act="renumber"]').classList.toggle('off', p.boxes.length < 1);
-      $('[data-act="nextBox"]').classList.toggle('off', p.boxes.length < 2);
-      $('[data-act="prevBox"]').classList.toggle('off', p.boxes.length < 2);
+      off('deleteBox', !sb); off('boxNumber', !sb);
+      off('undo', state.hist.idx <= 0); off('redo', state.hist.idx >= state.hist.stack.length - 1);
+      off('renumber', p.boxes.length < 1);
+      off('nextBox', p.boxes.length < 2); off('prevBox', p.boxes.length < 2);
       $('#swatch').style.background = sb ? sb.color : state.color;
     }
     const st = state.project.settings;
@@ -483,12 +480,11 @@
     $('#numState').textContent = state.autoNum ? '켜짐' : '꺼짐';
     const n = state.project.pages.length;
     $('#selStatus').textContent = state.sel >= 0 ? `${state.sel + 1}번째` : '';
-    ['editPage', 'movePageLeft', 'movePageRight', 'deletePage'].forEach((a) => $(`[data-act="${a}"]`).classList.toggle('off', state.sel < 0));
-    $('[data-act="movePageLeft"]').classList.toggle('off', state.sel <= 0);
-    $('[data-act="movePageRight"]').classList.toggle('off', state.sel < 0 || state.sel >= n - 1);
-    $('[data-act="prevPage"]').classList.toggle('off', n < 1);
-    $('[data-act="nextPage"]').classList.toggle('off', n < 1);
-    ['exportPdf', 'exportPptx', 'exportHwpx'].forEach((a) => $(`[data-act="${a}"]`).classList.toggle('off', n < 1));
+    ['editPage', 'deletePage'].forEach((a) => off(a, state.sel < 0));
+    off('movePageLeft', state.sel <= 0);
+    off('movePageRight', state.sel < 0 || state.sel >= n - 1);
+    ['prevPage', 'nextPage', 'exportPdf', 'exportPptx', 'exportHwpx'].forEach((a) => off(a, n < 1));
+    requestAnimationFrame(fitPanel);
   }
 
   /* ───────────────────────── 저장 · 불러오기 ───────────────────────── */
@@ -497,7 +493,39 @@
     pages: state.project.pages.map(({ id, title, layout, img, imgW, imgH, boxes, thumb }) => ({ id, title, layout, img, imgW, imgH, boxes, thumb })),
   });
   let autoTimer = null;
-  function autosave() { clearTimeout(autoTimer); autoTimer = setTimeout(() => api.autosaveWrite(projectJson()).catch(() => {}), 500); }
+  let autoWarned = false;
+  function autosave() {
+    clearTimeout(autoTimer);
+    autoTimer = setTimeout(async () => {
+      const r = await api.autosaveWrite(projectJson()).catch((e) => ({ ok: false, error: String(e) }));
+      if (r && r.ok) autoWarned = false;
+      else if (!autoWarned) { autoWarned = true; toast('자동 저장에 실패했어요. 저장 폴더를 확인해 주세요 (Ctrl+Shift+D): ' + (r && r.error || ''), 'err'); }
+    }, 500);
+  }
+
+  /* ───────────────────────── 저장 폴더 ───────────────────────── */
+  function showDataDir(dir) {
+    const c = $('#dataDir');
+    c.textContent = '\u200E' + dir;      // 긴 경로는 앞을 줄이고 끝(실제 폴더)을 보여 준다
+    c.title = dir;
+  }
+  async function refreshDataDir() {
+    const info = await api.dataInfo();
+    showDataDir(info.dir);
+    if (info.note) toast(info.note, 'warn');
+    return info.dir;
+  }
+
+  /* ───────────────────────── 패널을 창 높이에 맞추기 ───────────────────────── */
+  function fitPanel() {
+    const p = $('#panel'), inner = $('#panelInner');
+    inner.style.transform = 'none'; inner.style.width = '';
+    const avail = p.clientHeight - 20, need = inner.scrollHeight;
+    const k = Math.max(0.58, Math.min(1, avail / need));
+    if (k < 1) { inner.style.width = (100 / k) + '%'; inner.style.transform = `scale(${k})`; }
+    p.style.overflowY = k < 1 && avail / need >= 0.58 ? 'hidden' : 'auto';   // 비율로 다 맞췄으면 스크롤바를 없앤다
+  }
+  new ResizeObserver(() => fitPanel()).observe($('#panel'));
 
   async function loadProject(json) {
     const d = JSON.parse(json);
@@ -529,7 +557,7 @@
         notes: lo.notes.map((n) => ({ num: n.num, text: n.text, color: n.color, x: n.x, y: n.y, w: n.w, h: n.h, badge: n.badge, textRect: n.textRect, fs: n.fs, badgeImage: badgePng(n.num, n.color) })),
       });
     }
-    return { title: state.project.name, W: L.W, H: L.H, font: 'Malgun Gothic', titleSize: state.project.settings.titleSize, pages: out };
+    return { title: state.project.name, W: L.W, H: L.H, titleSize: state.project.settings.titleSize, pages: out };
   }
   async function doExport(fmt, label) {
     if (!state.project.pages.length) { toast('먼저 페이지를 하나 이상 만들어 주세요', 'warn'); return; }
@@ -570,7 +598,8 @@
       '<li>캡처 화면을 <b>드래그</b> → 네모칸 + 번호 + 설명칸이 자동으로 생겨요.</li>' +
       '<li>네모칸을 끌면 이동, 모서리·가장자리 점을 끌면 크기 조절. <b>Shift+드래그</b>는 기존 칸 위에서도 새 칸 그리기.</li>' +
       '<li>설명칸 왼쪽의 동그란 <b>번호</b>를 눌러 숫자를 고치면 다른 칸과 번호가 서로 바뀌어요.</li>' +
-      '<li>위쪽에 쌓인 페이지를 <b>클릭</b>하면 다시 열어 수정할 수 있어요.</li></ul>';
+      '<li>위쪽에 쌓인 페이지를 <b>클릭</b>하면 다시 열어 수정할 수 있어요.</li>' +
+      '<li>작업·저장·내보내기 파일은 모두 오른쪽 아래 <b>작업 저장 위치</b> 폴더에 모여요. 폴더 째로 복사해 두면 백업이 끝나요.</li></ul>';
     card.appendChild(tips);
   }
   const helpOpen = () => !$('#help').hidden;
@@ -585,6 +614,12 @@
     let i = list.findIndex((b) => b.id === state.selBox);
     i = i < 0 ? (dir > 0 ? 0 : list.length - 1) : (i + dir + list.length) % list.length;
     selectBox(list[i].id);
+  }
+  function stepPage(dir) {
+    const n = state.project.pages.length;
+    if (!n) return;
+    state.sel = state.sel < 0 ? (dir > 0 ? 0 : n - 1) : (state.sel + dir + n) % n;
+    renderStrip(); updatePanel();
   }
   function movePage(delta) {
     const a = state.project.pages, i = state.sel, j = i + delta;
@@ -607,8 +642,8 @@
     home: () => web.loadURL(START),
     urlFocus: () => { urlInput.focus(); urlInput.select(); },
     /* 완성된 페이지 */
-    prevPage: () => { const n = state.project.pages.length; if (!n) return; state.sel = state.sel <= 0 ? n - 1 : state.sel - 1; renderStrip(); updatePanel(); },
-    nextPage: () => { const n = state.project.pages.length; if (!n) return; state.sel = (state.sel + 1) % n; renderStrip(); updatePanel(); },
+    prevPage: () => stepPage(-1),
+    nextPage: () => stepPage(1),
     editPage: () => { if (state.sel >= 0) enterEdit(state.project.pages[state.sel], state.sel); else toast('위쪽에서 수정할 페이지를 먼저 고르세요 (Ctrl+PgUp / PgDn)', 'warn'); },
     movePageLeft: () => movePage(-1),
     movePageRight: () => movePage(1),
@@ -671,6 +706,17 @@
     titleBigger: () => bump('titleSize', 2, L.TITLE_MIN, L.TITLE_MAX, '제목 글씨'),
     noteSmaller: () => bump('noteMax', -1, L.NOTE_MIN, L.NOTE_MAX, '설명 글씨 최대'),
     noteBigger: () => bump('noteMax', 1, L.NOTE_MIN, L.NOTE_MAX, '설명 글씨 최대'),
+    openDataDir: () => api.dataOpen(),
+    changeDataDir: async () => {
+      if (!guardBrowse()) return;
+      const r = await api.dataChoose();
+      if (!r) return;
+      if (r.error) { toast(r.error, 'err'); return; }
+      showDataDir(r.dir);
+      await api.autosaveWrite(projectJson());
+      toast(`저장 폴더를 바꿨어요: ${r.dir}` + (r.copied ? ' (지금 작업을 새 폴더로 복사했어요)' : '')
+        + (r.insideInstall ? ' ⚠ 설치 폴더 안이라 프로그램을 지울 때 작업 파일도 같이 지워질 수 있어요' : ''), r.insideInstall ? 'warn' : 'ok', { label: '폴더 열기', fn: () => api.dataOpen() });
+    },
     exportPdf: () => guardBrowse() && doExport('pdf', 'PDF'),
     exportPptx: () => guardBrowse() && doExport('pptx', 'PPT'),
     exportHwpx: () => guardBrowse() && doExport('hwpx', '한글(HWPX)'),
@@ -776,9 +822,11 @@
 
   /* ───────────────────────── 시작 ───────────────────────── */
   buildHelp();
+  labelKeys();
   updatePanel();
   renderStrip();
   api.setMode('browse');
+  refreshDataDir().catch(() => {});
   (async () => {
     try {
       const j = await api.autosaveRead();

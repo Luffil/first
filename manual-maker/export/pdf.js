@@ -3,11 +3,11 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const { esc, FONT } = require('./util.js');
 const box = (r) => `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;`;
 
 function buildHtml(model) {
-  const font = "'Malgun Gothic','Apple SD Gothic Neo','NanumGothic','Noto Sans CJK KR','Noto Sans KR',sans-serif";
+  const font = FONT;
   const pages = model.pages.map((p) => {
     const notes = p.notes.map((n) => `
       <div class="note" style="${box(n)}">

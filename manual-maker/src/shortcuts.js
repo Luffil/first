@@ -50,6 +50,8 @@
     { id: 'exportPdf',  keys: ['Ctrl+P'],             scope: 'all',    field: true,  group: '내보내기 · 파일', label: 'PDF로 만들기' },
     { id: 'exportPptx', keys: ['Ctrl+Shift+P'],       scope: 'all',    field: true,  group: '내보내기 · 파일', label: 'PPT로 만들기' },
     { id: 'exportHwpx', keys: ['Ctrl+Shift+H'],       scope: 'all',    field: true,  group: '내보내기 · 파일', label: 'HWPX(한글)로 만들기' },
+    { id: 'openDataDir',   keys: ['Ctrl+Shift+O'], scope: 'all', field: true,  group: '내보내기 · 파일', label: '저장 폴더 열기' },
+    { id: 'changeDataDir', keys: ['Ctrl+Shift+D'], scope: 'all', field: true,  group: '내보내기 · 파일', label: '저장 폴더 바꾸기' },
     { id: 'save',       keys: ['Ctrl+S'],             scope: 'all',    field: true,  group: '내보내기 · 파일', label: '작업 저장' },
     { id: 'open',       keys: ['Ctrl+O'],             scope: 'all',    field: true,  group: '내보내기 · 파일', label: '작업 불러오기' },
     { id: 'newProject', keys: ['Ctrl+N'],             scope: 'all',    field: true,  group: '내보내기 · 파일', label: '새 매뉴얼' },

@@ -11,6 +11,33 @@ if (TEST_DIR) app.setPath('userData', path.join(TEST_DIR, 'userData'));
 let win = null;
 let mode = 'browse'; // 'browse' | 'edit'
 
+// ─────────── 작업 저장 폴더 (프로그램 안에서 확인·변경 가능) ───────────
+// 설정(어느 폴더를 쓰는지)만 프로그램 데이터 폴더의 config.json 에 두고, 작업 파일은 모두 이 폴더에 모은다.
+const AUTOSAVE = '자동저장.manual.json';
+let dataDir = null, dataNote = '';
+const cfgFile = () => path.join(app.getPath('userData'), 'config.json');
+const readCfg = () => { try { return JSON.parse(fs.readFileSync(cfgFile(), 'utf8')); } catch (e) { return {}; } };
+const defaultDataDir = () => (TEST_DIR ? path.join(TEST_DIR, 'data') : path.join(app.getPath('documents'), '매뉴얼 메이커'));
+function usable(dir) {
+  try { fs.mkdirSync(dir, { recursive: true }); fs.accessSync(dir, fs.constants.W_OK); return true; } catch (e) { return false; }
+}
+function isInside(child, parent) {
+  const rel = path.relative(path.resolve(parent), path.resolve(child));
+  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+}
+function initDataDir() {
+  let dir = readCfg().dataDir;
+  if (dir && !usable(dir)) { dataNote = `저장 폴더 "${dir}" 를 사용할 수 없어 기본 폴더로 돌아왔어요`; dir = null; }
+  if (!dir) {
+    dir = defaultDataDir();
+    if (!usable(dir)) { dir = app.getPath('userData'); fs.mkdirSync(dir, { recursive: true }); }
+    // 예전 버전(자동 저장이 프로그램 데이터 폴더에 있던 때)의 작업 이어받기
+    const old = path.join(app.getPath('userData'), 'autosave.json'), neu = path.join(dir, AUTOSAVE);
+    if (fs.existsSync(old) && !fs.existsSync(neu)) { try { fs.copyFileSync(old, neu); } catch (e) { /* 무시 */ } }
+  }
+  dataDir = dir;
+}
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1600, height: 960, minWidth: 1100, minHeight: 700,
@@ -50,6 +77,7 @@ app.on('web-contents-created', (_e, contents) => {
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
+  initDataDir();
   createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
@@ -68,9 +96,37 @@ ipcMain.handle('capture', async (_e, wcId) => {
   return { dataUrl: img.toDataURL(), width: size.width, height: size.height };
 });
 
-const autosavePath = () => path.join(app.getPath('userData'), 'autosave.json');
-ipcMain.handle('autosave:write', async (_e, json) => { fs.writeFileSync(autosavePath(), json); return true; });
+const autosavePath = () => path.join(dataDir, AUTOSAVE);
+ipcMain.handle('autosave:write', async (_e, json) => {
+  try {   // 임시 파일에 쓴 뒤 바꿔치기 → 쓰는 도중 꺼져도 기존 파일이 깨지지 않는다
+    const tmp = autosavePath() + '.tmp';
+    fs.writeFileSync(tmp, json); fs.renameSync(tmp, autosavePath());
+    return { ok: true };
+  } catch (e) { return { ok: false, error: e.message }; }
+});
 ipcMain.handle('autosave:read', async () => (fs.existsSync(autosavePath()) ? fs.readFileSync(autosavePath(), 'utf8') : null));
+
+ipcMain.handle('data:info', async () => { const n = dataNote; dataNote = ''; return { dir: dataDir, note: n }; });
+ipcMain.handle('data:open', async () => { await shell.openPath(dataDir); return dataDir; });
+ipcMain.handle('data:choose', async () => {
+  let dir;
+  if (TEST_DIR) dir = process.env.MM_TEST_NEWDIR;
+  else {
+    const r = await dialog.showOpenDialog(win, { title: '매뉴얼 저장 폴더 선택', defaultPath: dataDir, properties: ['openDirectory', 'createDirectory'] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    dir = r.filePaths[0];
+  }
+  if (!dir) return null;
+  if (!usable(dir)) return { error: '이 폴더에는 파일을 저장할 수 없어요. 다른 폴더를 골라 주세요.' };
+  let copied = false;
+  const from = autosavePath(), to = path.join(dir, AUTOSAVE);
+  if (path.resolve(dir) !== path.resolve(dataDir) && fs.existsSync(from) && !fs.existsSync(to)) { fs.copyFileSync(from, to); copied = true; }
+  fs.writeFileSync(cfgFile(), JSON.stringify({ dataDir: dir }, null, 2));
+  dataDir = dir;
+  // 설치 폴더 안도 고를 수 있다. 막지는 않고, 프로그램을 지울 때 함께 지워질 수 있다는 것만 알려 준다.
+  const insideInstall = app.isPackaged && isInside(dir, path.dirname(process.execPath));
+  return { dir, copied, insideInstall };
+});
 
 const safeName = (s) => String(s || '매뉴얼').replace(/[\\/:*?"<>|]/g, '_').trim() || '매뉴얼';
 
@@ -79,7 +135,7 @@ ipcMain.handle('project:save', async (_e, { json, name }) => {
   if (TEST_DIR) file = path.join(TEST_DIR, `${safeName(name)}.manual.json`);
   else {
     const r = await dialog.showSaveDialog(win, {
-      title: '작업 저장', defaultPath: `${safeName(name)}.manual.json`,
+      title: '작업 저장', defaultPath: path.join(dataDir, `${safeName(name)}.manual.json`),
       filters: [{ name: '매뉴얼 작업 파일', extensions: ['json'] }],
     });
     if (r.canceled || !r.filePath) return null;
@@ -94,7 +150,7 @@ ipcMain.handle('project:open', async () => {
   if (TEST_DIR) file = path.join(TEST_DIR, process.env.MM_TEST_OPEN || 'none.json');
   else {
     const r = await dialog.showOpenDialog(win, {
-      title: '작업 불러오기', properties: ['openFile'],
+      title: '작업 불러오기', defaultPath: dataDir, properties: ['openFile'],
       filters: [{ name: '매뉴얼 작업 파일', extensions: ['json'] }],
     });
     if (r.canceled || !r.filePaths[0]) return null;
@@ -116,7 +172,7 @@ ipcMain.handle('export', async (_e, { format, model }) => {
   if (TEST_DIR) file = path.join(TEST_DIR, `${safeName(model.title)}.${ex.ext}`);
   else {
     const r = await dialog.showSaveDialog(win, {
-      title: `${ex.name}로 내보내기`, defaultPath: `${safeName(model.title)}.${ex.ext}`,
+      title: `${ex.name}로 내보내기`, defaultPath: path.join(dataDir, `${safeName(model.title)}.${ex.ext}`),
       filters: [{ name: ex.name, extensions: [ex.ext] }],
     });
     if (r.canceled || !r.filePath) return null;

@@ -37,32 +37,25 @@
           "arch": [
             "x64"
           ]
-        },
-        {
-          "target": "portable",
-          "arch": [
-            "x64"
-          ]
         }
       ],
       "signAndEditExecutable": false
-    },
-    "portable": {
-      "artifactName": "ManualMaker-Portable.exe"
     },
     "directories": {
       "output": "dist"
     },
     "asar": true,
     "nsis": {
-      "oneClick": true,
+      "oneClick": false,
       "perMachine": false,
-      "allowToChangeInstallationDirectory": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "매뉴얼 메이커",
       "artifactName": "ManualMaker-Setup.exe",
-      "deleteAppDataOnUninstall": false
+      "deleteAppDataOnUninstall": false,
+      "language": "1042"
     }
   }
 }

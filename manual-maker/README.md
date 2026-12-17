@@ -14,7 +14,12 @@ npm install
 npm start
 ```
 
-설치 없이 실행되는 `ManualMaker.exe` 하나로 만들려면 `npm run dist` → `dist/ManualMaker.exe` (리눅스/맥에서도 만들 수 있음, 용량 약 106MB). 이 파일 하나만 복사하면 다른 PC 에서도 더블클릭으로 실행됩니다.
+설치 파일(`ManualMaker-Setup.exe`)로 만들려면 `npm run dist` → `dist/ManualMaker-Setup.exe`.
+GitHub 에서는 이 브랜치에 올릴 때마다 Windows 서버가 자동으로 만들어 줍니다 (Actions → "Windows exe 만들기" → Artifacts).
+
+### 설치 파일
+- 설치할 때 **설치 폴더를 직접 고를 수 있습니다** (바탕화면 등 아무 곳이나). 관리자 권한 없이 본인 계정 전용으로 설치하거나, 모든 사용자용으로 설치할 수 있습니다.
+- 프로그램을 지울 때(제어판 → 앱) 설치 폴더만 지워지고, **작업 저장 폴더의 매뉴얼은 남습니다**. 단, 저장 폴더를 설치 폴더 안으로 정했다면 같이 지워질 수 있어요 (그렇게 고르면 프로그램이 경고해 줍니다).
 
 ## 사용 순서
 
@@ -63,7 +68,14 @@ npm start
 - **PPT**: 제목·설명이 글상자라서 PowerPoint 에서 바로 수정 가능. 캡처 그림(네모칸 포함)은 한 장의 그림
 - **HWPX**: 한컴오피스(한글)용. 캡처 그림은 "글 앞으로" 그림, 제목·설명은 "글 앞으로" 표라서 한글에서 글자 수정 가능
 
-작업 중인 내용은 자동 저장되어 다음 실행 때 이어집니다. `Ctrl+S` 로 파일(`.manual.json`)로 따로 보관할 수도 있습니다.
+## 작업 저장 위치 (프로그램 안에서 확인 · 변경)
+오른쪽 패널 아래 **📁 작업 저장 위치**에 현재 폴더가 표시됩니다.
+
+- 기본값: `내 문서\매뉴얼 메이커`
+- **폴더 열기** `Ctrl+Shift+O` · **폴더 바꾸기** `Ctrl+Shift+D` (바꾸면 자동 저장 파일이 새 폴더로 복사됩니다)
+- 이 폴더에 모이는 것: `자동저장.manual.json`(작업 중인 내용, 바뀔 때마다 자동 저장) · `Ctrl+S` 로 저장한 파일(`.manual.json`) · 내보낸 PDF/PPT/HWPX (저장 창의 기본 위치)
+- **백업은 이 폴더를 통째로 복사**하면 끝입니다. 다른 PC 에서는 `Ctrl+O` 로 `.manual.json` 을 열면 됩니다.
+- 어느 폴더를 쓰는지만 `%APPDATA%\매뉴얼 메이커\config.json` 에 기록됩니다. 웹페이지 로그인 정보도 `%APPDATA%\매뉴얼 메이커` 에 있습니다.
 
 ## 폴더 구조
 
@@ -73,7 +85,7 @@ preload.js       화면 ↔ 메인 연결
 renderer/        화면(HTML/CSS/JS)  app.js 가 편집 기능 전체
 src/shortcuts.js 단축키 표 (메인과 화면이 공유)
 src/layout.js    페이지 레이아웃 좌표 계산 (편집 · PDF · PPT · HWPX 공용)
-export/          pdf.js · pptx.js · hwpx.js
+export/          pdf.js · pptx.js · hwpx.js (공용 도우미: util.js)
 test/            unit.js(단축키·레이아웃) · e2e.js(실제 창을 띄워 조작)
 ```
 

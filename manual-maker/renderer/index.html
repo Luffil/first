@@ -43,7 +43,7 @@
   </main>
 
   <!-- 오른쪽 버튼 패널 -->
-  <aside id="panel">
+  <aside id="panel"><div id="panelInner">
     <section data-modes="browse">
       <button class="btn primary big" data-act="capture"><span class="ico">📸</span><span class="lbl">화면 캡처</span><span class="keys" data-keys="capture"></span></button>
       <p class="hint">웹페이지를 원하는 화면으로 만든 뒤 누르면 바로 네모칸을 그릴 수 있어요.</p>
@@ -117,12 +117,20 @@
         <button class="btn" data-act="open"><span class="lbl">📂 열기</span><span class="keys" data-keys="open"></span></button>
       </div>
       <button class="btn" data-act="newProject"><span class="ico">🆕</span><span class="lbl">새 매뉴얼 시작</span><span class="keys" data-keys="newProject"></span></button>
+      <div class="datadir" title="자동 저장 · 직접 저장 · 내보내기가 기본으로 모이는 폴더입니다">
+        <span class="dd-h">📁 작업 저장 위치</span>
+        <code id="dataDir">확인 중…</code>
+      </div>
+      <div class="pair">
+        <button class="btn" data-act="openDataDir"><span class="lbl">폴더 열기</span><span class="keys" data-keys="openDataDir"></span></button>
+        <button class="btn" data-act="changeDataDir"><span class="lbl">폴더 바꾸기</span><span class="keys" data-keys="changeDataDir"></span></button>
+      </div>
     </section>
 
-    <section class="bottom">
+    <section>
       <button class="btn" data-act="help"><span class="ico">⌨</span><span class="lbl">단축키 도움말</span><span class="keys" data-keys="help"></span></button>
     </section>
-  </aside>
+  </div></aside>
 
   <div id="help" hidden><div class="help-card"></div></div>
   <div id="toast" hidden></div>

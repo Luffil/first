@@ -105,5 +105,5 @@
     return { W, H, title: TITLE, footer: FOOTER, fig, img, notes };
   }
 
-  return { TITLE_DEFAULT, TITLE_MIN, TITLE_MAX, NOTE_DEFAULT, NOTE_MIN, NOTE_MAX, W, H, PAD, TITLE, FOOTER, CONTENT, BADGE_D, COLORS, FONT, layoutPage, noteFontSize, badgeCenter, sortedBoxes };
+  return { TITLE_DEFAULT, TITLE_MIN, TITLE_MAX, NOTE_DEFAULT, NOTE_MIN, NOTE_MAX, W, H, BADGE_D, COLORS, FONT, layoutPage, noteFontSize, badgeCenter, sortedBoxes };
 });

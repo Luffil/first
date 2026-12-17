@@ -16,7 +16,7 @@ fs.mkdirSync(OUT, { recursive: true });
   const app = await electron.launch({
     executablePath: require('electron'),
     args: [ROOT, '--no-sandbox'],
-    env: { ...process.env, MM_TEST_DIR: OUT },
+    env: { ...process.env, MM_TEST_DIR: OUT, MM_TEST_NEWDIR: path.join(OUT, 'newdata') },
   });
   const win = await app.firstWindow();
   const errors = [];
@@ -166,6 +166,40 @@ fs.mkdirSync(OUT, { recursive: true });
   realKey('F1');
   await win.waitForTimeout(200);
   await shot('08-help');
+  realKey('F1');   // 도움말 닫기
+
+  // 9) 저장 폴더: 화면에 경로가 보이고, 단축키로 바꾸면 자동 저장 파일이 새 폴더에 생긴다
+  const label0 = await win.evaluate(() => document.querySelector('#dataDir').title);
+  assert.equal(label0, path.join(OUT, 'data'), '저장 위치 표시: ' + label0);
+  assert.ok(fs.existsSync(path.join(OUT, 'data', '자동저장.manual.json')), '기본 저장 폴더에 자동 저장 파일');
+  realKey('ctrl+shift+d');
+  await win.waitForFunction(() => /저장 폴더를 바꿨어요/.test(document.querySelector('#toast').textContent), null, { timeout: 10000 });
+  assert.equal(await win.evaluate(() => document.querySelector('#dataDir').title), path.join(OUT, 'newdata'));
+  assert.ok(fs.existsSync(path.join(OUT, 'newdata', '자동저장.manual.json')), '새 폴더로 자동 저장 파일 이동');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(OUT, 'newdata', '자동저장.manual.json'), 'utf8')).pages.length, 2);
+
+  // 10) 오른쪽 패널이 창 높이에 딱 맞는다 (작은 노트북 화면 포함) — 웹 조작 화면 / 편집 화면 모두
+  const fit = () => win.evaluate(() => {
+    const p = document.querySelector('#panel'), r = document.querySelector('#panelInner').getBoundingClientRect();
+    return { bottom: Math.round(r.bottom), win: window.innerHeight, scroll: getComputedStyle(p).overflowY !== 'hidden' && p.scrollHeight > p.clientHeight + 1, w: Math.round(r.width), pw: p.clientWidth };
+  });
+  for (const [w, h] of [[1366, 700], [1280, 620], [1920, 1000]]) {
+    await win.setViewportSize({ width: w, height: h });
+    await win.waitForTimeout(400);
+    let f = await fit();
+    assert.ok(f.bottom <= f.win && !f.scroll, `웹 조작 화면 ${w}x${h}: ${JSON.stringify(f)}`);
+    await win.evaluate(() => window.__mm.run('editPage'));
+    await win.waitForSelector('#app[data-mode="edit"]');
+    await win.waitForTimeout(400);
+    f = await fit();
+    assert.ok(f.bottom <= f.win && !f.scroll, `편집 화면 ${w}x${h}: ${JSON.stringify(f)}`);
+    await shot(`09-fit-edit-${w}x${h}`);
+    await win.evaluate(() => window.__mm.run('cancel'));
+    await win.waitForSelector('#app[data-mode="browse"]');
+    await win.waitForTimeout(300);
+    await shot(`09-fit-browse-${w}x${h}`);
+  }
+  await win.setViewportSize({ width: 1600, height: 960 });
 
   const saved = JSON.parse(fs.readFileSync(path.join(OUT, '새 매뉴얼.manual.json'), 'utf8'));
   assert.ok(saved.pages.length === 2 && saved.pages.every((p) => /^data:image\/jpeg/.test(p.thumb)), '저장 파일에 미리보기가 들어 있다');
