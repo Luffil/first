@@ -39,6 +39,13 @@
     { id: 'layoutBelow', keys: ['Alt+1'],             scope: 'edit',   field: true,  group: '캡처 편집', label: '설명 위치: 아래' },
     { id: 'layoutLeft',  keys: ['Alt+2'],             scope: 'edit',   field: true,  group: '캡처 편집', label: '설명 위치: 왼쪽' },
     { id: 'layoutRight', keys: ['Alt+3'],             scope: 'edit',   field: true,  group: '캡처 편집', label: '설명 위치: 오른쪽' },
+    // ── 제목 · 글씨 ────────────────────────────────
+    { id: 'toggleTitleReuse', keys: ['Alt+T'],       scope: 'all',    field: true,  group: '제목 · 글씨', label: '이전 제목 이어쓰기 켜기/끄기' },
+    { id: 'toggleTitleNum',   keys: ['Alt+Shift+T'], scope: 'all',    field: true,  group: '제목 · 글씨', label: '제목 뒤 (번호) 자동 올리기 켜기/끄기' },
+    { id: 'titleSmaller',     keys: ['Alt+['],       scope: 'all',    field: true,  group: '제목 · 글씨', label: '제목 글씨 작게' },
+    { id: 'titleBigger',      keys: ['Alt+]'],       scope: 'all',    field: true,  group: '제목 · 글씨', label: '제목 글씨 크게' },
+    { id: 'noteSmaller',      keys: ['Alt+-'],       scope: 'all',    field: true,  group: '제목 · 글씨', label: '설명 글씨 작게' },
+    { id: 'noteBigger',       keys: ['Alt+='],       scope: 'all',    field: true,  group: '제목 · 글씨', label: '설명 글씨 크게' },
     // ── 내보내기 / 파일 ─────────────────────────────
     { id: 'exportPdf',  keys: ['Ctrl+P'],             scope: 'all',    field: true,  group: '내보내기 · 파일', label: 'PDF로 만들기' },
     { id: 'exportPptx', keys: ['Ctrl+Shift+P'],       scope: 'all',    field: true,  group: '내보내기 · 파일', label: 'PPT로 만들기' },
@@ -52,9 +59,20 @@
 
   const KEYMAP = { ' ': 'Space', ArrowLeft: 'Left', ArrowRight: 'Right', ArrowUp: 'Up', ArrowDown: 'Down', Esc: 'Escape', Del: 'Delete', Ins: 'Insert' };
 
-  /** e = { key, ctrl, shift, alt, meta } → 'Ctrl+Alt+Shift+Key' */
+  const PUNCT = { BracketLeft: '[', BracketRight: ']', Comma: ',', Period: '.', Minus: '-', Equal: '=' };
+  /** 한글 입력기가 켜져 있으면 key 가 'ㅅ' 처럼 나오므로, 글자·숫자·기호는 키보드의 물리 위치(code)로 읽는다 */
+  function physicalKey(code) {
+    if (!code) return null;
+    let m = code.match(/^Key([A-Z])$/);
+    if (m) return m[1];
+    m = code.match(/^Digit(\d)$/);
+    if (m) return m[1];
+    return PUNCT[code] || null;
+  }
+
+  /** e = { key, code, ctrl, shift, alt, meta } → 'Ctrl+Alt+Shift+Key' */
   function combo(e) {
-    let k = KEYMAP[e.key] || e.key;
+    let k = physicalKey(e.code) || KEYMAP[e.key] || e.key;
     if (!k || ['Control', 'Shift', 'Alt', 'Meta'].includes(k)) return '';
     if (k.length === 1) k = k.toUpperCase();
     const p = [];

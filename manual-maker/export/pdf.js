@@ -28,7 +28,7 @@ function buildHtml(model) {
     .sheet { position: relative; width: ${model.W}px; height: ${model.H}px; overflow: hidden; page-break-after: always; break-after: page; background: #fff; }
     .sheet:last-child { page-break-after: auto; break-after: auto; }
     .sheet > * { position: absolute; }
-    .title { font: 800 26px/46px ${font}; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .title { font: 800 ${model.titleSize || 26}px/46px ${font}; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .foot { display: flex; justify-content: space-between; font-size: 12px; line-height: 20px; color: #6b7280; }
     .note { background: #fff; border: 1px solid #d0d5dd; border-radius: 10px; }
     .note > * { position: absolute; }

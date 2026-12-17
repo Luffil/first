@@ -108,6 +108,10 @@ kbd + kbd { margin-left: 3px; }
 .pair .btn { flex-direction: column; align-items: flex-start; gap: 3px; }
 .pair .btn .lbl { flex: none; }
 .pair .keys, .seg .keys { justify-content: flex-start; }
+/* 켜짐/꺼짐 표시 */
+.btn.toggle .st { display: inline-block; margin-left: 4px; padding: 0 7px; border-radius: 10px; font-size: 11px; background: #e5e7eb; color: #6b7280; }
+.btn.toggle.on .st { background: var(--blue); color: #fff; }
+.btn.dim { opacity: .55; }
 #swatch { width: 16px; height: 16px; border-radius: 50%; background: var(--red); display: inline-block; border: 2px solid #fff; box-shadow: 0 0 0 1px #9ca3af; }
 
 /* ── 도움말 / 알림 ── */

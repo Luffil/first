@@ -17,13 +17,36 @@
   },
   "devDependencies": {
     "electron": "^45.7.0",
-    "electron-builder": "^26.0.0"
+    "electron-builder": "^26.18.0"
   },
   "build": {
     "appId": "kr.manualmaker.app",
     "productName": "매뉴얼 메이커",
-    "files": ["main.js", "preload.js", "src/**", "renderer/**", "export/**", "package.json"],
-    "win": { "target": "portable" },
-    "portable": { "artifactName": "ManualMaker.exe" }
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**",
+      "renderer/**",
+      "export/**",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "ManualMaker.exe"
+    },
+    "directories": {
+      "output": "dist"
+    },
+    "asar": true
   }
 }

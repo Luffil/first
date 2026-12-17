@@ -11,6 +11,9 @@
   const FOOTER = { x: PAD, y: H - 28, w: W - PAD * 2, h: 20 };
   const CONTENT = { x: PAD, y: 74, w: W - PAD * 2, h: H - 74 - 34 };
   const BADGE_D = 30;
+  // 글씨 크기 기본값/범위 (px)
+  const TITLE_DEFAULT = 26, TITLE_MIN = 14, TITLE_MAX = 40;
+  const NOTE_DEFAULT = 18, NOTE_MIN = 10, NOTE_MAX = 24;
   const COLORS = ['#E5322D', '#2563EB', '#16A34A', '#F59E0B', '#9333EA', '#0891B2'];
   const FONT = "'Malgun Gothic','Apple SD Gothic Neo','NanumGothic','Noto Sans CJK KR','Noto Sans KR',sans-serif";
 
@@ -36,12 +39,14 @@
     return lines;
   }
   /** 칸 크기에 맞는 가장 큰 글자 크기(px) */
-  function noteFontSize(text, w, h) {
-    if (!text || !text.trim()) return 17;
-    for (let fs = 18; fs >= 11; fs--) {
+  function noteFontSize(text, w, h, max) {
+    max = max || NOTE_DEFAULT;
+    if (!text || !text.trim()) return Math.min(max, 17);
+    const min = Math.min(11, max);
+    for (let fs = max; fs >= min; fs--) {
       if (countLines(text, fs, w - 4) * fs * 1.42 <= h) return fs;
     }
-    return 11;
+    return min;
   }
 
   function sortedBoxes(page) {
@@ -94,11 +99,11 @@
         id: b.id, num: b.num, text: b.text || '', color: b.color || COLORS[0],
         x: r.x, y: r.y, w: r.w, h: r.h,
         badge: { x: r.x + 10, y: r.y + 10, d: BADGE_D },
-        textRect, fs: noteFontSize(b.text, textRect.w, textRect.h),
+        textRect, fs: noteFontSize(b.text, textRect.w, textRect.h, opts && opts.noteMax),
       };
     });
     return { W, H, title: TITLE, footer: FOOTER, fig, img, notes };
   }
 
-  return { W, H, PAD, TITLE, FOOTER, CONTENT, BADGE_D, COLORS, FONT, layoutPage, noteFontSize, badgeCenter, sortedBoxes };
+  return { TITLE_DEFAULT, TITLE_MIN, TITLE_MAX, NOTE_DEFAULT, NOTE_MIN, NOTE_MAX, W, H, PAD, TITLE, FOOTER, CONTENT, BADGE_D, COLORS, FONT, layoutPage, noteFontSize, badgeCenter, sortedBoxes };
 });

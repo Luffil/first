@@ -18,7 +18,7 @@ async function exportPptx(model, file) {
     s.background = { color: 'FFFFFF' };
     if (p.title) {
       s.addText(p.title, { x: IN(p.titleRect.x), y: IN(p.titleRect.y), w: IN(p.titleRect.w), h: IN(p.titleRect.h),
-        fontFace: FONT, fontSize: 19.5, bold: true, color: '111827', valign: 'middle', margin: 0, fit: 'none' });
+        fontFace: FONT, fontSize: (model.titleSize || 26) * 0.75, bold: true, color: '111827', valign: 'middle', margin: 0, fit: 'none' });
     }
     s.addImage({ data: b64(p.image), x: IN(p.img.x), y: IN(p.img.y), w: IN(p.img.w), h: IN(p.img.h) });
     for (const n of p.notes) {

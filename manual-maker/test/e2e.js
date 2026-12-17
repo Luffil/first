@@ -7,7 +7,7 @@ const realType = (s) => execSync(`xdotool type --delay 40 ${s}`, { env: process.
 const fs = require('fs');
 const assert = require('assert');
 
-const ROOT = path.join(__dirname, '..');
+const ROOT = process.env.APP || path.join(__dirname, '..');
 const OUT = process.env.OUT || '/tmp/mm-out';
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
@@ -77,7 +77,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await win.keyboard.press('Alt+2');
   await shot('04-edit-left');
   await win.keyboard.press('Alt+3');
-  await win.keyboard.press('Alt+1');
+  await win.keyboard.press('Alt+2');
   await win.click('.note:nth-of-type(3) .numin', { clickCount: 1 }).catch(() => {});
   // 번호 2↔3 서로 바꾸기
   await win.evaluate(() => { const i = [...document.querySelectorAll('.numin')][2]; i.focus(); i.value = '2'; i.dispatchEvent(new Event('change')); });
@@ -117,6 +117,14 @@ fs.mkdirSync(OUT, { recursive: true });
   assert.equal(await pages(), 1);
   await shot('05-browse-after-1');
 
+  // 5-2) 새 기능: 제목 이어쓰기 + (번호) 자동 + 글씨 크기 — 웹페이지에 포커스가 있는 상태에서 진짜 키 입력
+  await win.mouse.click(wb0.x + 700, wb0.y + 500);
+  realKey('alt+t'); realKey('alt+shift+t');
+  realKey('alt+bracketleft'); realKey('alt+bracketleft'); realKey('alt+minus');
+  await win.waitForTimeout(400);
+  const stg = await win.evaluate(() => ({ s: window.__mm.state.project.settings, r: window.__mm.state.reuseTitle, n: window.__mm.state.autoNum }));
+  assert.deepEqual(stg, { s: { titleSize: 22, noteMax: 17 }, r: true, n: true }, '글씨 크기 / 이어쓰기 설정');
+
   // 6) 웹페이지에서 버튼 누르고(내용 변화) 두 번째 캡처 — 웹페이지 안에 포커스가 있는 상태에서 Insert
   const web = win.locator('#web');
   const wb = await web.boundingBox();
@@ -126,6 +134,9 @@ fs.mkdirSync(OUT, { recursive: true });
   realKey('F8');
   await win.waitForSelector('#app[data-mode="edit"]', { timeout: 8000 });
   await win.waitForSelector('.imgwrap');
+  const nx = await win.evaluate(() => ({ l: window.__mm.state.cur.layout, t: window.__mm.state.cur.title }));
+  assert.deepEqual(nx, { l: 'left', t: '1. 회원 등록하기 (2)' }, '두 번째 페이지: 설명칸 위치 기억 + 제목 이어쓰기: ' + JSON.stringify(nx));
+  await shot('05b-second-page-defaults');
   const w2 = await win.locator('.imgwrap').boundingBox();
   await win.mouse.move(w2.x + w2.width * 0.05, w2.y + w2.height * 0.2);
   await win.mouse.down(); await win.mouse.move(w2.x + w2.width * 0.4, w2.y + w2.height * 0.3, { steps: 6 }); await win.mouse.up();

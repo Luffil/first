@@ -15,7 +15,11 @@
 
   const state = {
     mode: 'browse',
-    project: { name: '새 매뉴얼', pages: [] },
+    project: { name: '새 매뉴얼', pages: [], settings: { titleSize: L.TITLE_DEFAULT, noteMax: L.NOTE_DEFAULT } },
+    defaultLayout: localStorage.getItem('mm.layout') || 'below',   // 마지막에 고른 설명칸 위치 → 새 페이지에도 자동 적용
+    reuseTitle: localStorage.getItem('mm.reuseTitle') === '1',      // 이전 페이지 제목 이어쓰기
+    autoNum: localStorage.getItem('mm.autoNum') === '1',            // 제목 뒤 (번호) 자동 올리기
+    lastTitle: '',
     sel: -1,            // 선택된 완성 페이지
     cur: null,          // 편집 중인 페이지(작업 사본)
     curIndex: -1,       // -1 이면 새로 캡처한 페이지
@@ -199,7 +203,7 @@
       toast('캡처하지 못했어요: ' + (e.message || e), 'err'); return;
     }
     flash();
-    const page = { id: uid(), title: '', layout: 'below', img: r.dataUrl, imgW: r.width, imgH: r.height, boxes: [] };
+    const page = { id: uid(), title: nextTitle(), layout: state.defaultLayout, img: r.dataUrl, imgW: r.width, imgH: r.height, boxes: [] };
     await loadImg(page);
     enterEdit(page, -1);
     toast('캡처 완료! 화면을 드래그해서 네모칸을 그리세요 (번호는 자동으로 붙어요)', 'ok');
@@ -264,11 +268,12 @@
   function renderSheet(opts = {}) {
     const p = state.cur;
     if (!p) return;
-    const lo = state.lo = L.layoutPage(p, { minSlots: 1 });
+    const lo = state.lo = L.layoutPage(p, { minSlots: 1, noteMax: state.project.settings.noteMax });
     sheet.innerHTML = '';
 
     const ti = el('input', 'sh-title', { type: 'text', value: p.title, placeholder: '페이지 제목 (선택)  —  F2', spellcheck: false });
     px(ti, lo.title);
+    ti.style.fontSize = state.project.settings.titleSize + 'px';
     ti.addEventListener('input', () => { p.title = ti.value; pushHistSoon(); });
     sheet.appendChild(ti);
 
@@ -327,7 +332,7 @@
     ta.addEventListener('input', () => {
       const b = state.cur.boxes.find((x) => x.id === n.id);
       b.text = ta.value;
-      ta.style.fontSize = L.noteFontSize(b.text, n.textRect.w, n.textRect.h) + 'px';
+      ta.style.fontSize = L.noteFontSize(b.text, n.textRect.w, n.textRect.h, state.project.settings.noteMax) + 'px';
       pushHistSoon();
     });
     d.append(num, ta);
@@ -469,6 +474,13 @@
       $('[data-act="prevBox"]').classList.toggle('off', p.boxes.length < 2);
       $('#swatch').style.background = sb ? sb.color : state.color;
     }
+    const st = state.project.settings;
+    $('#sizeStatus').textContent = `제목 ${st.titleSize} · 설명 ${st.noteMax}`;
+    $('[data-act="toggleTitleReuse"]').classList.toggle('on', state.reuseTitle);
+    $('[data-act="toggleTitleNum"]').classList.toggle('on', state.autoNum);
+    $('[data-act="toggleTitleNum"]').classList.toggle('dim', !state.reuseTitle);
+    $('#reuseState').textContent = state.reuseTitle ? '켜짐' : '꺼짐';
+    $('#numState').textContent = state.autoNum ? '켜짐' : '꺼짐';
     const n = state.project.pages.length;
     $('#selStatus').textContent = state.sel >= 0 ? `${state.sel + 1}번째` : '';
     ['editPage', 'movePageLeft', 'movePageRight', 'deletePage'].forEach((a) => $(`[data-act="${a}"]`).classList.toggle('off', state.sel < 0));
@@ -481,7 +493,7 @@
 
   /* ───────────────────────── 저장 · 불러오기 ───────────────────────── */
   const projectJson = () => JSON.stringify({
-    app: 'manual-maker', version: 1, name: state.project.name,
+    app: 'manual-maker', version: 1, name: state.project.name, settings: state.project.settings,
     pages: state.project.pages.map(({ id, title, layout, img, imgW, imgH, boxes }) => ({ id, title, layout, img, imgW, imgH, boxes })),
   });
   let autoTimer = null;
@@ -492,7 +504,8 @@
     if (!d || d.app !== 'manual-maker' || !Array.isArray(d.pages)) throw new Error('매뉴얼 작업 파일이 아닙니다');
     const pages = d.pages.map((p) => ({ id: p.id || uid(), title: p.title || '', layout: p.layout || 'below', img: p.img, imgW: p.imgW, imgH: p.imgH, boxes: p.boxes || [] }));
     for (const p of pages) p.thumb = await makeThumb(p);
-    state.project = { name: d.name || '새 매뉴얼', pages };
+    state.project = { name: d.name || '새 매뉴얼', pages, settings: sanitizeSettings(d.settings) };
+    state.lastTitle = pages.length ? pages[pages.length - 1].title : '';
     state.sel = pages.length ? 0 : -1;
     $('#manualTitle').value = state.project.name;
     renderStrip(); updatePanel();
@@ -502,7 +515,7 @@
   async function buildExportModel() {
     const pages = state.project.pages, out = [];
     for (let i = 0; i < pages.length; i++) {
-      const p = pages[i], lo = L.layoutPage(p);
+      const p = pages[i], lo = L.layoutPage(p, { noteMax: state.project.settings.noteMax });
       const fig = await renderFigure(p, lo);
       out.push({
         no: i + 1, total: pages.length, title: p.title, layout: p.layout,
@@ -512,7 +525,7 @@
         notes: lo.notes.map((n) => ({ num: n.num, text: n.text, color: n.color, x: n.x, y: n.y, w: n.w, h: n.h, badge: n.badge, textRect: n.textRect, fs: n.fs, badgeImage: badgePng(n.num, n.color) })),
       });
     }
-    return { title: state.project.name, W: L.W, H: L.H, font: 'Malgun Gothic', pages: out };
+    return { title: state.project.name, W: L.W, H: L.H, font: 'Malgun Gothic', titleSize: state.project.settings.titleSize, pages: out };
   }
   async function doExport(fmt, label) {
     if (!state.project.pages.length) { toast('먼저 페이지를 하나 이상 만들어 주세요', 'warn'); return; }
@@ -612,6 +625,7 @@
       try { page.thumb = await makeThumb(page); } finally { busy(false); }
       const pages = state.project.pages;
       if (state.curIndex < 0) { pages.push(page); state.sel = pages.length - 1; } else { pages[state.curIndex] = page; state.sel = state.curIndex; }
+      state.lastTitle = page.title;
       leaveEdit(); autosave();
       toast(`${state.sel + 1}번째 페이지로 쌓였어요 ✔  계속 웹페이지를 조작하세요`, 'ok');
     },
@@ -647,6 +661,12 @@
     layoutLeft: () => setLayout('left'),
     layoutRight: () => setLayout('right'),
     /* 내보내기 · 파일 */
+    toggleTitleReuse: () => toggle('reuseTitle', 'mm.reuseTitle', '이전 제목 이어쓰기'),
+    toggleTitleNum: () => toggle('autoNum', 'mm.autoNum', '제목 뒤 (번호) 자동 올리기'),
+    titleSmaller: () => bump('titleSize', -2, L.TITLE_MIN, L.TITLE_MAX, '제목 글씨'),
+    titleBigger: () => bump('titleSize', 2, L.TITLE_MIN, L.TITLE_MAX, '제목 글씨'),
+    noteSmaller: () => bump('noteMax', -1, L.NOTE_MIN, L.NOTE_MAX, '설명 글씨 최대'),
+    noteBigger: () => bump('noteMax', 1, L.NOTE_MIN, L.NOTE_MAX, '설명 글씨 최대'),
     exportPdf: () => guardBrowse() && doExport('pdf', 'PDF'),
     exportPptx: () => guardBrowse() && doExport('pptx', 'PPT'),
     exportHwpx: () => guardBrowse() && doExport('hwpx', '한글(HWPX)'),
@@ -666,14 +686,54 @@
     newProject: () => {
       if (!guardBrowse()) return;
       if (state.project.pages.length && !confirm('새 매뉴얼을 시작할까요? (저장하지 않은 내용은 사라져요)')) return;
-      state.project = { name: '새 매뉴얼', pages: [] }; state.sel = -1;
+      state.project = { name: '새 매뉴얼', pages: [], settings: sanitizeSettings() }; state.sel = -1; state.lastTitle = '';
       $('#manualTitle').value = state.project.name;
       renderStrip(); updatePanel(); autosave();
     },
     manualTitle: () => { const t = $('#manualTitle'); t.focus(); t.select(); },
     help: () => toggleHelp(),
   };
-  function setLayout(v) { if (state.cur.layout === v) return; state.cur.layout = v; pushHist(); renderSheet(); }
+  function setLayout(v) {
+    state.defaultLayout = v; localStorage.setItem('mm.layout', v);     // 다음 페이지부터 자동으로 이 위치
+    if (state.cur.layout === v) { updatePanel(); return; }
+    state.cur.layout = v; pushHist(); renderSheet();
+    toast('설명칸 위치를 기억했어요. 다음 페이지도 이 위치로 시작해요');
+  }
+
+  /* ── 제목 이어쓰기 · 글씨 크기 ── */
+  function sanitizeSettings(s) {
+    const n = (v, lo, hi, d) => (Number.isFinite(+v) ? Math.max(lo, Math.min(hi, Math.round(+v))) : d);
+    return { titleSize: n(s && s.titleSize, L.TITLE_MIN, L.TITLE_MAX, L.TITLE_DEFAULT), noteMax: n(s && s.noteMax, L.NOTE_MIN, L.NOTE_MAX, L.NOTE_DEFAULT) };
+  }
+  /** 새로 캡처한 페이지의 제목: 이전 제목 이어쓰기가 켜져 있으면 직전 제목 (+ 번호 자동 증가) */
+  function nextTitle() {
+    const t = state.lastTitle || '';
+    if (!state.reuseTitle || !t) return '';
+    if (!state.autoNum) return t;
+    const m = t.match(/^(.*?)\s*\((\d+)\)\s*$/);
+    return m ? `${m[1]} (${+m[2] + 1})` : `${t} (2)`;
+  }
+  function applyTitleToCurrent() {            // 편집 중인 새 페이지의 제목이 비어 있으면 바로 채워 준다
+    const c = state.cur;
+    if (state.mode === 'edit' && c && state.curIndex < 0 && !c.title) {
+      c.title = nextTitle();
+      const t = $('.sh-title', sheet); if (t) t.value = c.title;
+    }
+  }
+  function toggle(key, store, label) {
+    state[key] = !state[key];
+    localStorage.setItem(store, state[key] ? '1' : '0');
+    applyTitleToCurrent(); updatePanel();
+    toast(`${label}: ${state[key] ? '켜짐' : '꺼짐'}`, state[key] ? 'ok' : '');
+  }
+  function bump(field, delta, lo, hi, label) {
+    const st = state.project.settings, v = Math.max(lo, Math.min(hi, st[field] + delta));
+    if (v === st[field]) { toast(`${label}는 더 ${delta < 0 ? '줄일' : '키울'} 수 없어요 (${v})`, 'warn'); return; }
+    st[field] = v;
+    if (state.mode === 'edit') { renderSheet(); } else updatePanel();
+    autosave();
+    toast(`${label} ${v}`);
+  }
 
   function run(id) {
     const fn = actions[id];
@@ -694,7 +754,7 @@
     const t = e.target;
     const inField = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
     if (helpOpen() && (e.key === 'Escape' || e.key === 'F1')) { toggleHelp(false); e.preventDefault(); return; }
-    const id = SC.find({ key: e.key, ctrl: e.ctrlKey, shift: e.shiftKey, alt: e.altKey, meta: e.metaKey }, state.mode, inField);
+    const id = SC.find({ key: e.key, code: e.code, ctrl: e.ctrlKey, shift: e.shiftKey, alt: e.altKey, meta: e.metaKey }, state.mode, inField);
     if (!id) return;
     if (id === 'cancel' && inField) { t.blur(); e.preventDefault(); return; }   // 입력칸에서는 Esc 로 먼저 빠져나온다
     e.preventDefault();

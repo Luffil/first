@@ -88,7 +88,7 @@ function exportHwpx(model, file) {
 
   const sections = model.pages.map((p, i) => {
     let objs = '';
-    if (p.title) objs += box(p.titleRect, H.BF_NONE, { l: 0, r: 0, t: 0, b: 0, v: 'CENTER' }, paras(p.title, H.charPr(26, '#111827', true), H.PARA_LEFT));
+    if (p.title) objs += box(p.titleRect, H.BF_NONE, { l: 0, r: 0, t: 0, b: 0, v: 'CENTER' }, paras(p.title, H.charPr(model.titleSize || 26, '#111827', true), H.PARA_LEFT));
     objs += pic(p.image, p.img);
     for (const n of p.notes) {
       objs += box(n, H.BF_CARD, { l: n.textRect.x - n.x, r: 8, t: n.textRect.y - n.y, b: 6 }, paras(n.text, H.charPr(n.fs, '#111827', false), H.PARA_LEFT));

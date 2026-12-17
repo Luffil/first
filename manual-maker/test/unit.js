@@ -43,6 +43,11 @@ assert.equal(SC.findForWebview(ev('Insert'), 'browse'), 'capture');
 assert.equal(SC.findForWebview(ev('p', { ctrl: true }), 'browse'), 'exportPdf');
 assert.equal(SC.findForWebview(ev('z', { ctrl: true }), 'browse'), null, '웹페이지 안 Ctrl+Z 는 건드리지 않는다');
 
+// 3-2) 한글 입력기가 켜져 있어 key 가 'ㅅ' 으로 와도 물리 키(code)로 Alt+T 를 알아본다
+assert.equal(SC.find({ key: 'ㅅ', code: 'KeyT', alt: true }, 'browse', false), 'toggleTitleReuse');
+assert.equal(SC.find({ key: 'ㄴ', code: 'KeyS', ctrl: true }, 'browse', false), 'save');
+assert.equal(SC.find({ key: '[', code: 'BracketLeft', alt: true }, 'edit', true), 'titleSmaller');
+
 // 4) 레이아웃
 const mk = (layout, n) => ({ layout, imgW: 1300, imgH: 745, boxes: Array.from({ length: n }, (_, i) => ({ id: 'b' + i, x: 0, y: 0, w: 10, h: 10, num: i + 1, text: '설명 '.repeat(i + 1), color: '#E5322D' })) });
 for (const layout of ['below', 'left', 'right']) {

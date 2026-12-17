@@ -40,7 +40,7 @@ app.on('web-contents-created', (_e, contents) => {
   contents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown' || input.isAutoRepeat) return;
     const id = SC.findForWebview(
-      { key: input.key, ctrl: input.control, shift: input.shift, alt: input.alt, meta: input.meta }, mode);
+      { key: input.key, code: input.code, ctrl: input.control, shift: input.shift, alt: input.alt, meta: input.meta }, mode);
     if (!id) return;
     event.preventDefault();
     const host = contents.hostWebContents || (win && win.webContents);

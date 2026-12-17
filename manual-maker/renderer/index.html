@@ -89,6 +89,20 @@
       <button class="btn danger" data-act="deletePage"><span class="ico">🗑</span><span class="lbl">페이지 삭제</span><span class="keys" data-keys="deletePage"></span></button>
     </section>
 
+    <section>
+      <h3>제목 · 글씨 <small id="sizeStatus"></small></h3>
+      <button class="btn toggle" data-act="toggleTitleReuse"><span class="lbl">이전 제목 이어쓰기 <b class="st" id="reuseState">꺼짐</b></span><span class="keys" data-keys="toggleTitleReuse"></span></button>
+      <button class="btn toggle" data-act="toggleTitleNum"><span class="lbl">제목 뒤 (번호) 자동 <b class="st" id="numState">꺼짐</b></span><span class="keys" data-keys="toggleTitleNum"></span></button>
+      <div class="pair">
+        <button class="btn" data-act="titleSmaller"><span class="lbl">제목 작게 A−</span><span class="keys" data-keys="titleSmaller"></span></button>
+        <button class="btn" data-act="titleBigger"><span class="lbl">제목 크게 A+</span><span class="keys" data-keys="titleBigger"></span></button>
+      </div>
+      <div class="pair">
+        <button class="btn" data-act="noteSmaller"><span class="lbl">설명 작게 a−</span><span class="keys" data-keys="noteSmaller"></span></button>
+        <button class="btn" data-act="noteBigger"><span class="lbl">설명 크게 a+</span><span class="keys" data-keys="noteBigger"></span></button>
+      </div>
+    </section>
+
     <section data-modes="browse">
       <h3>다 만들었으면 파일로 내보내기</h3>
       <button class="btn export" data-act="exportPdf"><span class="ico">📕</span><span class="lbl">PDF로 만들기</span><span class="keys" data-keys="exportPdf"></span></button>
