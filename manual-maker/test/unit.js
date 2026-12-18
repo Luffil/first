@@ -9,7 +9,7 @@ const Layout = require('../src/layout.js');
 const seen = {};
 for (const s of SC.SHORTCUTS) {
   for (const k of s.keys) {
-    for (const scope of s.scope === 'all' ? ['browse', 'edit'] : [s.scope]) {
+    for (const scope of s.scope === 'all' ? ['browse', 'edit', 'style'] : [s.scope]) {
       const key = scope + ':' + k;
       assert.ok(!seen[key], `단축키 충돌: ${key} (${seen[key]} / ${s.id})`);
       seen[key] = s.id;
@@ -64,5 +64,32 @@ for (const layout of ['below', 'left', 'right']) {
     const f = lo.fig;
     lo.notes.forEach((r) => assert.ok(r.x + r.w <= f.x + 0.5 || f.x + f.w <= r.x + 0.5 || r.y + r.h <= f.y + 0.5 || f.y + f.h <= r.y + 0.5, `${layout}/${n}: 설명칸과 그림이 겹침`));
   }
+}
+// 5) 설명칸은 글자 크기·글 양에 맞춰 줄어들고, 줄어든 만큼 그림이 커진다
+const long = '설명이 조금 긴 문장입니다. '.repeat(6);
+const withText = (layout, n, text, extra) => ({ ...mk(layout, n), ...extra, boxes: mk(layout, n).boxes.map((b) => ({ ...b, text })) });
+for (const layout of ['below', 'left', 'right']) {
+  const big = Layout.layoutPage(withText(layout, 3, long), { noteMax: 24 });
+  const small = Layout.layoutPage(withText(layout, 3, long), { noteMax: 12 });
+  const sum = (lo) => lo.notes.reduce((a, n) => a + n.h, 0);
+  assert.ok(sum(small) < sum(big), `${layout}: 글씨를 줄이면 설명칸 높이도 줄어야 함 (${sum(big)} → ${sum(small)})`);
+  assert.ok(small.img.w * small.img.h > big.img.w * big.img.h, `${layout}: 설명칸이 줄면 그림이 커져야 함`);
+  const short = Layout.layoutPage(withText(layout, 3, '짧은 설명'), { noteMax: 18 });
+  assert.ok(sum(short) <= sum(Layout.layoutPage(withText(layout, 3, long), { noteMax: 18 })), `${layout}: 설명이 짧으면 칸이 작거나 같아야 함`);
+  assert.ok(short.notes.every((n) => n.h >= 52), '칸 최소 높이');
+  assert.ok(small.notes.every((n) => n.y + n.h <= Layout.H), `${layout}: 설명칸이 페이지 밖으로 나가지 않음`);
+}
+// 설명칸 너비(왼쪽/오른쪽)와 한 줄 칸 수(아래)
+const narrow = Layout.layoutPage({ ...mk('left', 2), noteW: 240 }), wide = Layout.layoutPage({ ...mk('left', 2), noteW: 520 });
+assert.ok(narrow.notes[0].w === 240 && wide.notes[0].w === 520 && narrow.img.w > wide.img.w, '설명칸 너비 조절');
+assert.ok(narrow.divider && Layout.layoutPage(mk('below', 2)).divider === null, '손잡이는 왼쪽/오른쪽 배치에만');
+const c1 = Layout.layoutPage({ ...mk('below', 4), cols: 1 }), c4 = Layout.layoutPage({ ...mk('below', 4), cols: 4 });
+assert.ok(c1.cols === 1 && c4.cols === 4 && c1.notes[0].w > c4.notes[0].w, '한 줄 칸 수 조절');
+// 배경 · 워터마크
+assert.equal(Layout.textColors('#000000').dark, true);
+assert.equal(Layout.textColors('#FBF7EC').dark, false);
+for (const pos of ['br', 'tr', 'bl', 'tl', 'c']) {
+  const r = Layout.watermarkRect(pos, 200, 40);
+  assert.ok(r.x >= 0 && r.y >= 0 && r.x + r.w <= Layout.W && r.y + r.h <= Layout.H, `워터마크 ${pos} 가 페이지 안에 있음`);
 }
 console.log(`unit OK (단축키 ${SC.SHORTCUTS.length}개, 버튼 ${new Set(acts).size}개)`);

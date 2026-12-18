@@ -77,7 +77,7 @@ app.on('web-contents-created', (_e, contents) => {
     if (!id) return;
     event.preventDefault();
     const host = contents.hostWebContents || (win && win.webContents);
-    if (host && !host.isDestroyed()) host.send('shortcut', id);
+    if (host && !host.isDestroyed()) host.send('shortcut', id, SC.combo({ key: input.key, code: input.code, ctrl: input.control, shift: input.shift, alt: input.alt, meta: input.meta }));
   });
 });
 

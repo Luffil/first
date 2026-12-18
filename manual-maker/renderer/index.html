@@ -19,9 +19,26 @@
         <kbd data-keys="manualTitle"></kbd>
       </label>
       <span id="pageCount" class="count"></span>
+      <div class="thumbsize" title="위쪽 페이지 카드 크기 (카드 위에서 Ctrl+마우스 휠도 가능)">
+        <span>카드 크기</span>
+        <button class="tbtn mini" data-act="thumbSmaller"><span>−</span><kbd data-keys="thumbSmaller"></kbd></button>
+        <button class="tbtn mini" data-act="thumbBigger"><span>＋</span><kbd data-keys="thumbBigger"></kbd></button>
+      </div>
     </div>
     <div id="thumbs"></div>
   </header>
+
+  <!-- 웹페이지 탭 (은행, 엑셀 등 여러 화면을 오가며 캡처) -->
+  <div id="tabbar">
+    <div id="tabs"></div>
+    <button class="tbtn tabnew" data-act="tabNew" title="새 탭"><span>＋ 새 탭</span><kbd data-keys="tabNew"></kbd></button>
+    <div class="tabhint">
+      <span>탭 이동 <kbd data-keys="tabNext"></kbd> <kbd data-keys="tabPrev"></kbd></span>
+      <span>번호로 이동 <kbd data-keys="tabJump" data-text="Ctrl + 1~9"></kbd></span>
+      <span>닫기 <kbd data-keys="tabClose"></kbd></span>
+      <span>이름 바꾸기 <kbd data-keys="tabRename"></kbd> · 더블클릭</span>
+    </div>
+  </div>
 
   <!-- 웹페이지 조작 도구줄 -->
   <div id="toolbar">
@@ -40,9 +57,7 @@
   </div>
 
   <main id="stagewrap">
-    <div id="webwrap">
-      <webview id="web" src="start.html" partition="persist:manual"></webview>
-    </div>
+    <div id="webwrap"></div>
     <div id="editor">
       <div id="sheetHost" tabindex="-1"><div id="sheetScale"><div id="sheet"></div></div></div>
     </div>
@@ -59,11 +74,15 @@
       <button class="btn primary big" data-act="done"><span class="ico">✅</span><span class="lbl">완료</span><span class="keys" data-keys="done"></span></button>
       <button class="btn" data-act="cancel"><span class="ico">✖</span><span class="lbl">취소 (버리기)</span><span class="keys" data-keys="cancel"></span></button>
       <p class="hint" id="editHint">화면을 <b>드래그</b>하면 네모칸과 번호가 생기고, 아래/옆에 설명칸이 자동으로 만들어져요.</p>
-      <h3>설명칸 위치</h3>
+      <h3>설명칸 위치 · 크기 <small id="noteStatus"></small></h3>
       <div class="seg">
         <button class="btn" data-act="layoutBelow"><span class="lbl">⬇ 아래</span><span class="keys" data-keys="layoutBelow"></span></button>
         <button class="btn" data-act="layoutLeft"><span class="lbl">⬅ 왼쪽</span><span class="keys" data-keys="layoutLeft"></span></button>
         <button class="btn" data-act="layoutRight"><span class="lbl">➡ 오른쪽</span><span class="keys" data-keys="layoutRight"></span></button>
+      </div>
+      <div class="pair">
+        <button class="btn" data-act="noteNarrower"><span class="lbl" id="narrowLbl">◀▶ 좁게</span><span class="keys" data-keys="noteNarrower"></span></button>
+        <button class="btn" data-act="noteWider"><span class="lbl" id="widerLbl">▶◀ 넓게</span><span class="keys" data-keys="noteWider"></span></button>
       </div>
       <h3>칸 · 번호 고치기 <small id="editStatus"></small></h3>
       <button class="btn" data-act="boxNumber"><span class="ico">🔢</span><span class="lbl">번호 고치기</span><span class="keys" data-keys="boxNumber"></span></button>
@@ -96,7 +115,7 @@
     </section>
 
     <section>
-      <h3>제목 · 글씨 <small id="sizeStatus"></small></h3>
+      <h3>제목 · 글씨 · 배경 <small id="sizeStatus"></small></h3>
       <button class="btn toggle" data-act="toggleTitleReuse"><span class="lbl">이전 제목 이어쓰기 <b class="st" id="reuseState">꺼짐</b></span><span class="keys" data-keys="toggleTitleReuse"></span></button>
       <button class="btn toggle" data-act="toggleTitleNum"><span class="lbl">제목 뒤 (번호) 자동 <b class="st" id="numState">꺼짐</b></span><span class="keys" data-keys="toggleTitleNum"></span></button>
       <div class="pair">
@@ -107,6 +126,7 @@
         <button class="btn" data-act="noteSmaller"><span class="lbl">설명 작게 a−</span><span class="keys" data-keys="noteSmaller"></span></button>
         <button class="btn" data-act="noteBigger"><span class="lbl">설명 크게 a+</span><span class="keys" data-keys="noteBigger"></span></button>
       </div>
+      <button class="btn" data-act="styleOpen"><span class="ico">🎨</span><span class="lbl">배경 · 워터마크 <b class="st on" id="styleState"></b></span><span class="keys" data-keys="styleOpen"></span></button>
     </section>
 
     <section data-modes="browse">
@@ -138,10 +158,52 @@
     </section>
   </div></aside>
 
+  <!-- 배경 · 워터마크 설정 창 -->
+  <div id="styleDlg" class="overlay" hidden>
+    <div class="dlg-card">
+      <h2>🎨 배경 · 워터마크</h2>
+      <p class="sub">내보내는 PDF · PPT · HWPX 의 모든 페이지에 똑같이 적용돼요. 다음 매뉴얼에도 그대로 유지됩니다.</p>
+      <div class="dlg-grid">
+        <div class="dlg-col">
+          <h4>배경색 <kbd data-keys="styleBg" data-text="1~6"></kbd></h4>
+          <div id="bgSwatches" class="swatches"></div>
+          <div class="pair">
+            <button class="btn" data-act="styleBgCustom"><span class="lbl">🎨 직접 고르기</span><span class="keys" data-keys="styleBgCustom"></span></button>
+            <button class="btn" data-act="styleBgImage"><span class="lbl">🖼 배경 그림</span><span class="keys" data-keys="styleBgImage"></span></button>
+          </div>
+          <button class="btn" data-act="styleBgImageClear"><span class="lbl">배경 그림 지우기</span><span class="keys" data-keys="styleBgImageClear"></span></button>
+          <h4>워터마크 — 로고 또는 글씨 <small>(오른쪽 아래·위 등에 옅게 박혀요)</small></h4>
+          <div class="wmrow"><input id="wmText" type="text" maxlength="40" placeholder="워터마크 글씨 (예: ○○센터 사용설명서)" spellcheck="false"><kbd data-keys="styleWmText"></kbd></div>
+          <div class="pair">
+            <button class="btn" data-act="styleLogo"><span class="lbl">🏷 로고 그림 고르기</span><span class="keys" data-keys="styleLogo"></span></button>
+            <button class="btn" data-act="styleLogoClear"><span class="lbl">로고 지우기</span><span class="keys" data-keys="styleLogoClear"></span></button>
+          </div>
+          <div class="trio">
+            <button class="btn" data-act="stylePos"><span class="lbl">위치: <b id="wmPosLbl"></b></span><span class="keys" data-keys="stylePos"></span></button>
+            <button class="btn" data-act="styleSize"><span class="lbl">크기: <b id="wmSizeLbl"></b></span><span class="keys" data-keys="styleSize"></span></button>
+            <button class="btn" data-act="styleOpacity"><span class="lbl">진하기: <b id="wmOpLbl"></b></span><span class="keys" data-keys="styleOpacity"></span></button>
+          </div>
+        </div>
+        <div class="dlg-col">
+          <h4>미리보기</h4>
+          <div id="stylePrev" class="prev"></div>
+          <p class="hint">글씨/로고는 배경이 어두우면 자동으로 밝게 바뀌어요.</p>
+        </div>
+      </div>
+      <div class="dlg-foot">
+        <button class="btn primary" data-act="styleClose"><span class="lbl">완료</span><span class="keys" data-keys="styleClose"></span></button>
+      </div>
+    </div>
+  </div>
+  <input id="bgCustom" type="color" value="#ffffff" hidden>
+  <input id="fileBg" type="file" accept="image/*" hidden>
+  <input id="fileLogo" type="file" accept="image/*" hidden>
+
   <div id="help" hidden><div class="help-card"></div></div>
   <div id="toast" hidden></div>
   <div id="flash"></div>
   <div id="busy" hidden><div class="spin"></div><span id="busyMsg">처리 중…</span></div>
+  <div id="measure" aria-hidden="true"></div>
 </div>
 
 <script src="../src/shortcuts.js"></script>

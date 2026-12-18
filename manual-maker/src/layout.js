@@ -1,6 +1,9 @@
 /*
  * 페이지 레이아웃 — 편집 화면 / 썸네일 / PDF / PPT / HWPX 가 모두 같은 숫자를 쓰도록
  * 1280 × 720 (16:9) 기준 좌표를 계산합니다. (단위: px, 96dpi = 13.333in × 7.5in)
+ *
+ * 설명칸(카드)의 높이는 "글자 크기 × 글 양"에 맞춰 자동으로 정해지고,
+ * 카드가 작아진 만큼 스크린샷 영역이 커집니다.
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -14,9 +17,15 @@
   // 글씨 크기 기본값/범위 (px)
   const TITLE_DEFAULT = 26, TITLE_MIN = 14, TITLE_MAX = 40;
   const NOTE_DEFAULT = 18, NOTE_MIN = 10, NOTE_MAX = 24;
+  // 설명칸(카드) 너비 조절 — 왼쪽/오른쪽 배치는 너비(px), 아래 배치는 한 줄에 놓는 칸 수
+  const NOTE_W_DEFAULT = 360, NOTE_W_MIN = 240, NOTE_W_MAX = 560, NOTE_W_STEP = 40, COLS_MAX = 4;
+  const MIN_CARD = 52, GAP = 12, TEXT_PAD_Y = 12;
   const COLORS = ['#E5322D', '#2563EB', '#16A34A', '#F59E0B', '#9333EA', '#0891B2'];
   const FONT = "'Malgun Gothic','Apple SD Gothic Neo','NanumGothic','Noto Sans CJK KR','Noto Sans KR',sans-serif";
 
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  /* ── 글자 높이 어림 (화면에서는 실제 글꼴로 잰 값을 measure 로 넘겨 쓴다) ── */
   const CJK = /[ᄀ-ᇿ㄰-㆏가-힯一-鿿　-〿＀-￯]/;
   function charW(ch, fs) {
     if (CJK.test(ch)) return fs * 1.0;
@@ -24,7 +33,6 @@
     if (/[A-Z0-9MW@#%&]/.test(ch)) return fs * 0.62;
     return fs * 0.54;
   }
-  /** 글자 수 어림으로 줄 수 계산 */
   function countLines(text, fs, width) {
     let lines = 0;
     for (const para of String(text).split('\n')) {
@@ -38,16 +46,7 @@
     }
     return lines;
   }
-  /** 칸 크기에 맞는 가장 큰 글자 크기(px) */
-  function noteFontSize(text, w, h, max) {
-    max = max || NOTE_DEFAULT;
-    if (!text || !text.trim()) return Math.min(max, 17);
-    const min = Math.min(11, max);
-    for (let fs = max; fs >= min; fs--) {
-      if (countLines(text, fs, w - 4) * fs * 1.42 <= h) return fs;
-    }
-    return min;
-  }
+  const estimateHeight = (text, fs, width) => countLines(text, fs, width - 4) * fs * 1.42;
 
   function sortedBoxes(page) {
     return page.boxes.slice().sort((a, b) => a.num - b.num);
@@ -55,36 +54,84 @@
 
   /** 박스 번호표 중심 위치 (이미지 좌표). 이미지 밖으로 잘리지 않게 안쪽으로 밀어 넣는다 */
   function badgeCenter(box, imgW, imgH, r) {
-    const cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-    return { x: cl(box.x, r + 1, imgW - r - 1), y: cl(box.y, r + 1, imgH - r - 1) };
+    return { x: clamp(box.x, r + 1, imgW - r - 1), y: clamp(box.y, r + 1, imgH - r - 1) };
   }
 
-  /** opts.minSlots: 편집 중에는 설명칸 자리를 미리 1칸 잡아 두어, 첫 칸을 그릴 때 그림 크기가 튀지 않게 한다 */
+  const cardHeight = (text, fs, textW, measure) =>
+    (!text || !text.trim()) ? MIN_CARD : Math.max(MIN_CARD, Math.ceil(measure(text, fs, textW)) + TEXT_PAD_Y);
+
+  /**
+   * opts.minSlots : 편집 중에는 설명칸 자리를 미리 1칸 잡아 두어, 첫 칸을 그릴 때 그림 크기가 튀지 않게 한다
+   * opts.noteMax  : 설명 글씨 최대 크기(px). 칸이 모자라면 이보다 작게 줄어든다
+   * opts.measure  : (text, fontSize, width) → 글자 높이(px). 없으면 어림 계산
+   * page.layout   : 'below' | 'left' | 'right'
+   * page.cols     : (아래 배치) 한 줄에 놓는 설명칸 수. 없으면 자동(최대 3)
+   * page.noteW    : (왼쪽/오른쪽 배치) 설명칸 너비. 없으면 글 양에 맞춰 자동
+   */
   function layoutPage(page, opts) {
+    opts = opts || {};
+    const measure = opts.measure || estimateHeight;
+    const maxFs = opts.noteMax || NOTE_DEFAULT, minFs = Math.min(11, maxFs);
     const boxes = sortedBoxes(page);
-    const n = Math.max(boxes.length, (opts && opts.minSlots) || 0);
+    const n = Math.max(boxes.length, opts.minSlots || 0);
     const mode = page.layout || 'below';
+    const below = mode === 'below';
     const C = CONTENT;
-    let fig = { ...C };
-    const rects = [];
-    if (n > 0) {
-      if (mode === 'below') {
-        const cols = Math.min(n, 3), rows = Math.ceil(n / cols), gap = 12;
-        const rh = rows === 1 ? 100 : rows === 2 ? 88 : 74;
-        const nh = rows * rh + (rows - 1) * gap;
-        fig = { x: C.x, y: C.y, w: C.w, h: C.h - nh - 14 };
-        const cw = (C.w - (cols - 1) * gap) / cols;
-        for (let i = 0; i < n; i++) {
-          rects.push({ x: C.x + (i % cols) * (cw + gap), y: fig.y + fig.h + 14 + Math.floor(i / cols) * (rh + gap), w: cw, h: rh });
-        }
-      } else {
-        const nw = 360, gap = 12, figW = C.w - nw - 18;
-        const nh = Math.min(140, (C.h - (n - 1) * gap) / n);
-        const nx = mode === 'left' ? C.x : C.x + figW + 18;
-        fig = { x: mode === 'left' ? C.x + nw + 18 : C.x, y: C.y, w: figW, h: C.h };
-        for (let i = 0; i < n; i++) rects.push({ x: nx, y: C.y + i * (nh + gap), w: nw, h: nh });
+
+    const cols = below ? clamp(page.cols || Math.min(Math.max(n, 1), 3), 1, Math.min(COLS_MAX, Math.max(n, 1))) : 1;
+    const texts = Array.from({ length: n }, (_, i) => (boxes[i] && boxes[i].text) || '');
+    const budget = below ? Math.round(C.h * 0.6) : C.h;     // 설명칸이 차지할 수 있는 최대 높이
+
+    const plan = (fs, textW) => {
+      const hs = texts.map((t) => cardHeight(t, fs, textW, measure));
+      if (below) {
+        const rows = [];
+        hs.forEach((h, i) => { const r = Math.floor(i / cols); rows[r] = Math.max(rows[r] || 0, h); });
+        return { hs, rows, total: rows.reduce((a, b) => a + b, 0) + (rows.length - 1) * GAP };
+      }
+      return { hs, rows: null, total: hs.reduce((a, b) => a + b, 0) + (n - 1) * GAP };
+    };
+    // 왼쪽/오른쪽 배치: 너비를 직접 정하지 않았으면 글 양에 맞춰 가장 좁게 → 그림이 그만큼 넓어진다
+    let noteW = clamp(page.noteW || NOTE_W_DEFAULT, NOTE_W_MIN, NOTE_W_MAX), autoW = false;
+    if (!below && n && !page.noteW) {
+      autoW = true;
+      for (let w = NOTE_W_MIN; w < NOTE_W_DEFAULT; w += 20) {
+        if (plan(maxFs, w - 58).total <= C.h * 0.8) { noteW = w; break; }
       }
     }
+    const cw = below ? (C.w - (cols - 1) * GAP) / cols : noteW;
+    const textW = cw - 58;
+
+    let fs = maxFs;
+    let p = n ? plan(fs, textW) : { hs: [], rows: [], total: 0 };
+    while (n && p.total > budget && fs > minFs) { fs--; p = plan(fs, textW); }
+    if (n && p.total > budget) {                              // 그래도 넘치면 칸을 비율로 줄인다 (글자는 칸 안에서 스크롤)
+      const gaps = (below ? p.rows.length - 1 : n - 1) * GAP, k = (budget - gaps) / (p.total - gaps);
+      if (below) p.rows = p.rows.map((h) => Math.max(MIN_CARD, h * k)); else p.hs = p.hs.map((h) => Math.max(MIN_CARD, h * k));
+      p.total = budget;
+    }
+
+    let fig = { ...C }, divider = null;
+    const rects = [];
+    if (n > 0) {
+      if (below) {
+        fig = { x: C.x, y: C.y, w: C.w, h: C.h - p.total - 14 };
+        const rowY = [];
+        let y = fig.y + fig.h + 14;
+        p.rows.forEach((h, r) => { rowY[r] = y; y += h + GAP; });
+        for (let i = 0; i < n; i++) {
+          const r = Math.floor(i / cols);
+          rects.push({ x: C.x + (i % cols) * (cw + GAP), y: rowY[r], w: cw, h: p.rows[r] });
+        }
+      } else {
+        const figW = C.w - noteW - 18, nx = mode === 'left' ? C.x : C.x + figW + 18;
+        fig = { x: mode === 'left' ? C.x + noteW + 18 : C.x, y: C.y, w: figW, h: C.h };
+        divider = { x: (mode === 'left' ? C.x + noteW : C.x + figW) + 4, y: C.y, w: 10, h: C.h };
+        let y = C.y;
+        for (let i = 0; i < n; i++) { rects.push({ x: nx, y, w: noteW, h: p.hs[i] }); y += p.hs[i] + GAP; }
+      }
+    }
+
     // 이미지는 칸 안에 비율을 유지하며 맞춘다
     const iw = page.imgW || 1280, ih = page.imgH || 720;
     const s = Math.min(fig.w / iw, fig.h / ih, 2);
@@ -94,16 +141,39 @@
 
     const notes = boxes.map((b, i) => {
       const r = rects[i];
-      const textRect = { x: r.x + 50, y: r.y + 6, w: r.w - 58, h: r.h - 12 };
       return {
         id: b.id, num: b.num, text: b.text || '', color: b.color || COLORS[0],
         x: r.x, y: r.y, w: r.w, h: r.h,
         badge: { x: r.x + 10, y: r.y + 10, d: BADGE_D },
-        textRect, fs: noteFontSize(b.text, textRect.w, textRect.h, opts && opts.noteMax),
+        textRect: { x: r.x + 50, y: r.y + 6, w: r.w - 58, h: r.h - TEXT_PAD_Y }, fs,
       };
     });
-    return { W, H, title: TITLE, footer: FOOTER, fig, img, notes };
+    return { W, H, title: TITLE, footer: FOOTER, fig, img, notes, fs, divider, cols, noteW, autoW };
   }
 
-  return { TITLE_DEFAULT, TITLE_MIN, TITLE_MAX, NOTE_DEFAULT, NOTE_MIN, NOTE_MAX, W, H, BADGE_D, COLORS, FONT, layoutPage, noteFontSize, badgeCenter, sortedBoxes };
+  /* ── 배경 · 워터마크 ── */
+  function luminance(hex) {
+    const n = parseInt(String(hex).replace('#', ''), 16) || 0;
+    const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f((n >> 16) & 255) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255);
+  }
+  /** 배경이 어두우면 제목·바닥글 글씨를 밝게 */
+  function textColors(bg) {
+    const dark = luminance(bg) < 0.28;
+    return { dark, title: dark ? '#F9FAFB' : '#111827', foot: dark ? '#9CA3AF' : '#6B7280' };
+  }
+  /** 워터마크(w×h)를 놓을 자리. pos: br 오른쪽 아래 · tr 오른쪽 위 · bl 왼쪽 아래 · tl 왼쪽 위 · c 가운데 */
+  function watermarkRect(pos, w, h) {
+    const M = 24, bottom = H - 38 - h;       // 아래쪽은 바닥글(쪽 번호) 위에 놓는다
+    const x = { br: W - M - w, tr: W - M - w, bl: M, tl: M, c: (W - w) / 2 }[pos];
+    const y = { br: bottom, bl: bottom, tr: 12, tl: 12, c: (H - h) / 2 }[pos];
+    return { x: x == null ? W - M - w : x, y: y == null ? bottom : y, w, h };
+  }
+
+  return {
+    TITLE_DEFAULT, TITLE_MIN, TITLE_MAX, NOTE_DEFAULT, NOTE_MIN, NOTE_MAX,
+    NOTE_W_MIN, NOTE_W_MAX, NOTE_W_STEP, COLS_MAX,
+    W, H, BADGE_D, COLORS, FONT,
+    layoutPage, badgeCenter, sortedBoxes, textColors, watermarkRect,
+  };
 });

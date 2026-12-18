@@ -3,11 +3,11 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { esc, FONT } = require('./util.js');
+const { esc, styleOf, FONT } = require('./util.js');
 const box = (r) => `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;`;
 
 function buildHtml(model) {
-  const font = FONT;
+  const font = FONT, S = styleOf(model);
   const pages = model.pages.map((p) => {
     const notes = p.notes.map((n) => `
       <div class="note" style="${box(n)}">
@@ -15,25 +15,27 @@ function buildHtml(model) {
         <div class="ntext" style="left:${n.textRect.x - n.x}px;top:${n.textRect.y - n.y}px;width:${n.textRect.w}px;height:${n.textRect.h}px;font-size:${n.fs}px">${esc(n.text)}</div>
       </div>`).join('');
     return `<section class="sheet">
+      ${S.bgImage ? `<img class="bgimg" style="left:0;top:0;width:100%;height:100%" src="${S.bgImage}">` : ''}
       ${p.title ? `<div class="title" style="${box(p.titleRect)}">${esc(p.title)}</div>` : ''}
       <img class="fig" style="${box(p.img)}" src="${p.image}">
       ${notes}
       <div class="foot" style="${box(p.footerRect)}"><span>${esc(model.title)}</span><span>${p.no} / ${p.total}</span></div>
+      ${S.watermark ? `<img style="${box(S.watermark)}" src="${S.watermark.image}">` : ''}
     </section>`;
   }).join('\n');
   return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${esc(model.title)}</title><style>
     @page { size: ${model.W}px ${model.H}px; margin: 0; }
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; background: #fff; font-family: ${font}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .sheet { position: relative; width: ${model.W}px; height: ${model.H}px; overflow: hidden; page-break-after: always; break-after: page; background: #fff; }
+    .sheet { position: relative; width: ${model.W}px; height: ${model.H}px; overflow: hidden; page-break-after: always; break-after: page; background: ${S.bgColor}; }
     .sheet:last-child { page-break-after: auto; break-after: auto; }
     .sheet > * { position: absolute; }
-    .title { font: 800 ${model.titleSize || 26}px/46px ${font}; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .foot { display: flex; justify-content: space-between; font-size: 12px; line-height: 20px; color: #6b7280; }
+    .title { font: 800 ${model.titleSize || 26}px/46px ${font}; color: ${S.titleColor}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .foot { display: flex; justify-content: space-between; font-size: 12px; line-height: 20px; color: ${S.footColor}; }
     .note { background: #fff; border: 1px solid #d0d5dd; border-radius: 10px; }
     .note > * { position: absolute; }
     .badge { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; color: #fff; font: 800 15px/26px ${font}; text-align: center; }
-    .ntext { line-height: 1.42; color: #111827; white-space: pre-wrap; word-break: break-all; overflow: hidden; }
+    .ntext { line-height: 1.42; color: #111827; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; overflow: hidden; }
   </style></head><body>${pages}</body></html>`;
 }
 

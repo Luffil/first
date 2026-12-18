@@ -23,7 +23,7 @@ fs.mkdirSync(OUT, { recursive: true });
   win.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   win.on('pageerror', (e) => errors.push(String(e)));
   await win.setViewportSize({ width: 1600, height: 960 });
-  await win.waitForSelector('#web');
+  await win.waitForSelector('#webwrap .tabview.active');
   const shot = (n) => win.screenshot({ path: path.join(OUT, n + '.png') });
   const mode = () => win.evaluate(() => document.querySelector('#app').dataset.mode);
   const pages = () => win.evaluate(() => window.__mm.state.project.pages.length);
@@ -38,7 +38,8 @@ fs.mkdirSync(OUT, { recursive: true });
 
   // 2) Insert 로 캡처 → 편집 모드
   // 웹페이지 안에 포커스가 있는 상태에서 진짜 키보드(X11) 입력으로 Insert → 메인 프로세스가 가로채야 한다
-  const wb0 = await win.locator('#web').boundingBox();
+  const ACTIVE = '#webwrap .tabview.active';
+  const wb0 = await win.locator(ACTIVE).boundingBox();
   await win.mouse.click(wb0.x + 160, wb0.y + 150);
   await win.waitForTimeout(300);
   realType('hong');
@@ -111,6 +112,40 @@ fs.mkdirSync(OUT, { recursive: true });
   assert.equal(await win.evaluate(() => window.__mm.state.cur.boxes.length), 3, '삭제 되돌리기');
   await shot('04b-edit-moved');
 
+  // 4-3) 설명칸 높이·너비가 글 양과 글씨 크기에 맞춰 움직이고, 그만큼 그림이 커지고 작아진다
+  await win.keyboard.press('Alt+1');
+  const geo = () => win.evaluate(() => { const lo = window.__mm.state.lo; return { h: lo.notes[0].h, ih: Math.round(lo.img.h), fs: lo.fs }; });
+  const g0 = await geo();
+  await win.evaluate(() => { const ta = document.querySelector('.note .ntext'); ta.focus(); ta.value = '아주 긴 설명입니다. '.repeat(40); ta.dispatchEvent(new Event('input', { bubbles: true })); });
+  const g1 = await geo();
+  assert.ok(g1.h > g0.h && g1.ih < g0.ih, `글이 길어지면 칸은 커지고 그림은 작아진다: ${JSON.stringify([g0, g1])}`);
+  await win.evaluate(() => { const ta = document.querySelector('.note .ntext'); ta.value = '짧은 설명'; ta.dispatchEvent(new Event('input', { bubbles: true })); });
+  await win.keyboard.press('Escape');
+  const g2 = await geo();
+  for (let i = 0; i < 6; i++) await win.keyboard.press('Alt+Minus');          // 설명 글씨 작게
+  const g3 = await geo();
+  assert.ok(g3.fs < g2.fs && g3.h <= g2.h && g3.ih >= g2.ih, `글씨를 줄이면 칸이 줄고 그림이 커진다: ${JSON.stringify([g2, g3])}`);
+  for (let i = 0; i < 6; i++) await win.keyboard.press('Alt+Equal');          // 원래 크기로
+  await win.evaluate(() => { const ta = document.querySelector('.note .ntext'); ta.value = '이름과 연락처를 입력합니다.\n필수 항목입니다.'; ta.dispatchEvent(new Event('input', { bubbles: true })); });
+  assert.equal(await win.evaluate(() => window.__mm.state.project.settings.noteMax), 18, '설명 글씨 크기 복귀');
+  // 아래 배치: 한 줄 칸 수 / 왼쪽 배치: 자동 너비 → 직접 조절(버튼 · 손잡이 끌기)
+  const colsBefore = await win.evaluate(() => window.__mm.state.lo.cols);
+  await win.keyboard.press('Alt+Shift+Minus');                                  // 좁게 = 한 줄에 칸 더 많이 (이미 최대일 수 있음)
+  await win.keyboard.press('Alt+Shift+Equal');                                  // 넓게 = 한 줄에 칸 더 적게
+  assert.ok((await win.evaluate(() => window.__mm.state.lo.cols)) < colsBefore, '아래 배치: 넓게 → 한 줄 칸 수 감소');
+  await win.keyboard.press('Alt+2');
+  const side0 = await win.evaluate(() => ({ w: window.__mm.state.lo.noteW, auto: window.__mm.state.lo.autoW, ih: window.__mm.state.lo.img.w }));
+  assert.equal(side0.auto, true, '왼쪽 배치: 너비 자동');
+  await win.keyboard.press('Alt+Shift+Equal');
+  const side1 = await win.evaluate(() => ({ w: window.__mm.state.lo.noteW, auto: window.__mm.state.lo.autoW, iw: window.__mm.state.lo.img.w }));
+  assert.ok(side1.w === side0.w + 40 && !side1.auto && side1.iw <= side0.ih, `설명칸 넓게: ${JSON.stringify([side0, side1])}`);
+  const dv = await win.locator('.divider').boundingBox();
+  await win.mouse.move(dv.x + dv.width / 2, dv.y + dv.height / 2);
+  await win.mouse.down(); await win.mouse.move(dv.x + dv.width / 2 + 60, dv.y + dv.height / 2, { steps: 5 }); await win.mouse.up();
+  const side2 = await win.evaluate(() => window.__mm.state.lo.noteW);
+  assert.ok(side2 > side1.w, `손잡이를 끌어 너비 조절: ${side1.w} → ${side2}`);
+  await shot('04c-note-size');
+
   // 5) 완료 → 쌓이기
   await win.keyboard.press('Control+Enter');
   await win.waitForSelector('#app[data-mode="browse"]');
@@ -122,11 +157,11 @@ fs.mkdirSync(OUT, { recursive: true });
   realKey('alt+t'); realKey('alt+shift+t');
   realKey('alt+bracketleft'); realKey('alt+bracketleft'); realKey('alt+minus');
   await win.waitForTimeout(400);
-  const stg = await win.evaluate(() => ({ s: window.__mm.state.project.settings, r: window.__mm.state.reuseTitle, n: window.__mm.state.autoNum }));
+  const stg = await win.evaluate(() => ({ s: { titleSize: window.__mm.state.project.settings.titleSize, noteMax: window.__mm.state.project.settings.noteMax }, r: window.__mm.state.reuseTitle, n: window.__mm.state.autoNum }));
   assert.deepEqual(stg, { s: { titleSize: 22, noteMax: 17 }, r: true, n: true }, '글씨 크기 / 이어쓰기 설정');
 
   // 5-3) 웹페이지 배율: Ctrl+- 로 75% 까지 줄이면 페이지 안에서 보이는 가로 폭이 1/0.75 배가 된다
-  const innerW = () => win.evaluate(() => document.querySelector('#web').executeJavaScript('innerWidth'));
+  const innerW = () => win.evaluate(() => document.querySelector('#webwrap .tabview.active').executeJavaScript('innerWidth'));
   const w100 = await innerW();
   realKey('ctrl+minus'); realKey('ctrl+minus'); realKey('ctrl+minus');
   await win.waitForTimeout(500);
@@ -146,8 +181,46 @@ fs.mkdirSync(OUT, { recursive: true });
   await win.waitForTimeout(500);
   assert.equal(await win.evaluate(() => window.__mm.state.zoom), 1, 'Ctrl+휠 위로 → 100%');
 
+  // 5-5) 위쪽 카드 크기: Alt+. 로 키우고 Alt+, 로 줄인다
+  realKey('alt+period');
+  await win.waitForTimeout(200);
+  assert.equal(await win.evaluate(() => document.querySelector('#thumbs').style.getPropertyValue('--thumbw')), '190px', '카드 크게');
+  realKey('alt+comma');
+  await win.waitForTimeout(200);
+  assert.equal(await win.evaluate(() => document.querySelector('#thumbs').style.getPropertyValue('--thumbw')), '150px', '카드 원래 크기');
+
+  // 5-6) 탭: 새 탭(은행) → 이름 바꾸기 → 번호/순환 이동 → 다른 탭 캡처 → 닫기
+  const firstImg = await win.evaluate(() => window.__mm.state.project.pages[0].img.length);
+  realKey('ctrl+t');
+  await win.waitForFunction(() => window.__mm.state.tabs.length === 2 && window.__mm.state.tab === 1);
+  await win.waitForTimeout(300);
+  await win.fill('#url', 'file://' + path.join(__dirname, 'fixture2.html'));
+  await win.press('#url', 'Enter');
+  await win.waitForFunction(() => window.__mm.state.tabs[1].title === '은행 업무 시스템', null, { timeout: 10000 });
+  await win.dblclick('#tabs .tab:nth-child(2)');
+  await win.keyboard.type('은행');
+  await win.keyboard.press('Enter');
+  assert.equal(await win.evaluate(() => window.__mm.state.tabs[1].name), '은행', '탭 이름 바꾸기');
+  assert.match(await win.locator('#tabs .tab:nth-child(2) .ttl').innerText(), /은행/);
+  await shot('05c-tabs');
+  realKey('ctrl+1');
+  await win.waitForFunction(() => window.__mm.state.tab === 0);
+  assert.match(await win.inputValue('#url'), /fixture\.html$/, '1번 탭 주소');
+  realKey('ctrl+Tab');
+  await win.waitForFunction(() => window.__mm.state.tab === 1);
+  assert.match(await win.inputValue('#url'), /fixture2\.html$/, '2번 탭 주소');
+  realKey('F8');                                       // 은행 탭 캡처
+  await win.waitForSelector('#app[data-mode="edit"]', { timeout: 8000 });
+  assert.notEqual(await win.evaluate(() => window.__mm.state.cur.img.length), firstImg, '다른 탭의 화면이 캡처됨');
+  await win.evaluate(() => window.__mm.run('cancel'));
+  await win.waitForSelector('#app[data-mode="browse"]');
+  realKey('ctrl+w');
+  await win.waitForFunction(() => window.__mm.state.tabs.length === 1);
+  assert.equal(await win.evaluate(() => window.__mm.state.tab), 0, '탭을 닫으면 남은 탭으로');
+  await win.mouse.click(wb0.x + 700, wb0.y + 500);   // 웹페이지로 포커스 복귀
+
   // 6) 웹페이지에서 버튼 누르고(내용 변화) 두 번째 캡처 — 웹페이지 안에 포커스가 있는 상태에서 Insert
-  const web = win.locator('#web');
+  const web = win.locator(ACTIVE);
   const wb = await web.boundingBox();
   await win.mouse.click(wb.x + 160, wb.y + 204);        // 연락처 입력칸 클릭 (webview 안)
   await win.waitForTimeout(300);
@@ -174,6 +247,34 @@ fs.mkdirSync(OUT, { recursive: true });
   await win.keyboard.press('Control+Enter');
   await win.waitForSelector('#app[data-mode="browse"]');
   await shot('07-browse-two-pages');
+
+  // 7-2) 배경 · 워터마크 창: 진짜 키(Ctrl+Shift+B, 숫자, P/S/O)로 설정 → 내보내기 모델에 반영
+  realKey('ctrl+shift+b');
+  await win.waitForFunction(() => window.__mm.state.dialog === 'style');
+  realKey('2');                                                   // 아이보리
+  await win.waitForFunction(() => window.__mm.state.project.settings.bgColor === '#FBF7EC');
+  await win.click('#wmText');
+  await win.keyboard.type('○○센터 사용설명서');
+  await win.keyboard.press('Enter');
+  realKey('p'); realKey('s'); realKey('o');
+  await win.evaluate(() => {                                      // 로고: 파일 선택 창 대신 같은 처리 경로(setImageSetting)로
+    const c = document.createElement('canvas'); c.width = 240; c.height = 80;
+    const g = c.getContext('2d'); g.fillStyle = '#2563EB'; g.fillRect(0, 0, 240, 80); g.fillStyle = '#fff'; g.font = '700 44px sans-serif'; g.fillText('LOGO', 40, 58);
+    return window.__mm.setImageSetting('wmImage', c.toDataURL('image/png'));
+  });
+  await win.waitForTimeout(400);
+  const set1 = await win.evaluate(() => window.__mm.state.project.settings);
+  assert.deepEqual([set1.wmText, set1.wmPos, set1.wmSize, set1.wmOpacity, !!set1.wmImage], ['○○센터 사용설명서', 'tr', 3, 0.5, true], '워터마크 설정: ' + JSON.stringify([set1.wmPos, set1.wmSize, set1.wmOpacity]));
+  await shot('07c-style-dialog');
+  const model1 = await win.evaluate(() => window.__mm.buildExportModel().then((m) => ({ s: { ...m.style, bgImage: !!m.style.bgImage, bgSolid: !!m.style.bgSolid, watermark: m.style.watermark && { x: m.style.watermark.x, y: m.style.watermark.y, w: m.style.watermark.w, h: m.style.watermark.h, image: !!m.style.watermark.image } }, pages: m.pages.length })));
+  assert.equal(model1.s.bgColor, '#FBF7EC'); assert.equal(model1.s.titleColor, '#111827');
+  assert.ok(model1.s.watermark && model1.s.watermark.image && model1.s.watermark.x + model1.s.watermark.w <= 1280 && model1.s.watermark.y >= 0, '워터마크가 내보내기에 들어감');
+  realKey('6');                                                   // 검정 → 제목/바닥글 글씨가 밝아져야 함
+  await win.waitForFunction(() => window.__mm.state.project.settings.bgColor === '#000000');
+  const model2 = await win.evaluate(() => window.__mm.buildExportModel().then((m) => m.style.titleColor));
+  assert.equal(model2, '#F9FAFB', '어두운 배경에서는 제목 글씨가 밝다');
+  realKey('Escape');
+  await win.waitForFunction(() => window.__mm.state.dialog === null);
 
   // 8) 내보내기 3종 + 저장
   realKey('ctrl+p');

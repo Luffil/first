@@ -4,7 +4,7 @@ contextBridge.exposeInMainWorld('api', {
   capture: (wcId) => ipcRenderer.invoke('capture', wcId),
   toggleFullscreen: () => ipcRenderer.send('toggle-fullscreen'),
   setMode: (m) => ipcRenderer.send('set-mode', m),
-  onShortcut: (cb) => ipcRenderer.on('shortcut', (_e, id) => cb(id)),
+  onShortcut: (cb) => ipcRenderer.on('shortcut', (_e, id, combo) => cb(id, combo)),
   autosaveWrite: (json) => ipcRenderer.invoke('autosave:write', json),
   autosaveRead: () => ipcRenderer.invoke('autosave:read'),
   dataInfo: () => ipcRenderer.invoke('data:info'),
