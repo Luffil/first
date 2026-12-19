@@ -1,0 +1,25 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+const invoke = (ch) => (...a) => ipcRenderer.invoke(ch, ...a);
+
+contextBridge.exposeInMainWorld('api', {
+  capture: invoke('capture'),                        // (웹뷰 id, 이미지 id) → { png(바이너리), width, height }
+  imageWrite: invoke('image:write'),
+  imageRead: invoke('image:read'),
+  imageGc: invoke('image:gc'),
+  toggleFullscreen: () => ipcRenderer.send('toggle-fullscreen'),
+  setMode: (m) => ipcRenderer.send('set-mode', m),
+  onShortcut: (cb) => ipcRenderer.on('shortcut', (_e, id, combo) => cb(id, combo)),
+  onDataDir: (cb) => ipcRenderer.on('data-dir', (_e, info) => cb(info)),
+  onBeforeClose: (cb) => ipcRenderer.on('before-close', () => { ipcRenderer.send('close:ack'); cb(); }),
+  closeNow: () => ipcRenderer.send('close:now'),
+  autosaveWrite: invoke('autosave:write'),
+  autosaveRead: invoke('autosave:read'),
+  dataInfo: invoke('data:info'),
+  dataOpen: invoke('data:open'),
+  dataChoose: invoke('data:choose'),
+  saveProject: (json, name) => ipcRenderer.invoke('project:save', { json, name }),
+  openProject: invoke('project:open'),
+  exportDoc: (format, model) => ipcRenderer.invoke('export', { format, model }),
+  reveal: (file) => ipcRenderer.send('reveal', file),
+});

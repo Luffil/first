@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>테스트 업무 시스템</title>
+<style>
+body{margin:0;font-family:'Malgun Gothic','NanumGothic',sans-serif;background:#f5f7fb}
+header{background:#1e3a8a;color:#fff;padding:18px 28px;font-size:22px;font-weight:700}
+.row{display:flex;gap:24px;padding:28px}
+.panel{background:#fff;border-radius:12px;padding:22px;box-shadow:0 2px 10px #0002;flex:1}
+input,select{padding:10px;font-size:16px;margin:6px 0;width:90%}
+button{padding:12px 22px;font-size:16px;background:#2563eb;color:#fff;border:0;border-radius:8px;cursor:pointer}
+#out{margin-top:14px;color:#067647;font-weight:700}
+</style></head><body>
+<header>회원 관리 시스템</header>
+<div class="row">
+ <div class="panel"><h2>신규 회원 등록</h2>
+  <input id="name" placeholder="이름"><br><input id="phone" placeholder="연락처"><br>
+  <select id="grp"><option>일반</option><option>우수</option></select><br><br>
+  <button id="save" onclick="document.getElementById('out').textContent='저장되었습니다: '+document.getElementById('name').value">저장</button>
+  <div id="out"></div></div>
+ <div class="panel"><h2>검색</h2><input placeholder="이름으로 검색"><br><button>검색하기</button></div>
+</div></body></html>
