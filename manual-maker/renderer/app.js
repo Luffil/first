@@ -536,7 +536,7 @@
   const PAGE_KEYS = ['id', 'title', 'layout', 'cols', 'noteW', 'noteH', 'imgW', 'imgH', 'boxes'];     // 저장되는 값 (그림은 따로 파일로)
   const pick = (p, keys) => { const o = {}; keys.forEach((k) => { if (p[k] !== undefined) o[k] = p[k]; }); return o; };
   /** 편집용 사본: 칸만 새로 복사하고, 그림(Blob)은 같은 것을 가리킨다 (복사 없음) */
-  const copyPage = (p) => ({ ...pick(p, [...PAGE_KEYS, 'img', 'blob']), boxes: (p.boxes || []).map((b) => ({ ...b })) });
+  const copyPage = (p) => ({ ...pick(p, [...PAGE_KEYS, 'img', 'blob', 'unsaved']), boxes: (p.boxes || []).map((b) => ({ ...b })) });
 
   async function capture() {
     if (state.mode !== 'browse') return;
@@ -550,8 +550,14 @@
     flash();
     const page = { id, title: nextTitle(), layout: state.defaultLayout, imgW: r.width, imgH: r.height, boxes: [] };
     setPageBlob(page, new Blob([r.png], { type: 'image/png' }));
+    if (!r.saved) {            // 이미지 파일을 저장하지 못했어도 캡처는 계속한다 — 나중에 다시 저장해 보고, 안 되면 Ctrl+S 파일에 그림까지 담긴다
+      page.unsaved = true;
+      toast(`캡처는 됐지만 이미지를 저장 폴더에 쓰지 못했어요 (${r.saveError}). 저장 폴더를 바꿔 보세요 (Ctrl+Shift+D). 그동안은 Ctrl+S 로 저장하면 그림까지 파일에 담겨요`, 'warn');
+    } else if (r.fallback) {
+      toast(`저장 폴더에 이미지를 쓰지 못해 프로그램 폴더에 대신 저장했어요 (${r.primaryError}). 저장 폴더를 확인해 주세요 (Ctrl+Shift+D)`, 'warn');
+    }
     enterEdit(page, -1);
-    toast('캡처 완료! 화면을 드래그해서 네모칸을 그리세요 (번호는 자동으로 붙어요)', 'ok');
+    if (r.saved && !r.fallback) toast('캡처 완료! 화면을 드래그해서 네모칸을 그리세요 (번호는 자동으로 붙어요)', 'ok');   // 경고가 있으면 위의 경고 알림을 남긴다
   }
 
   async function enterEdit(page, index) {
@@ -949,11 +955,20 @@
     }
     return JSON.stringify({ app: 'manual-maker', version: 3, name: state.project.name, settings: st(), pages });
   }
+  /** 저장하지 못했던 캡처 이미지를 다시 저장해 본다 */
+  async function flushImages() {
+    for (const p of state.project.pages) {
+      if (!p.unsaved || !p.blob) continue;
+      const r = await api.imageWrite(p.id, await p.blob.arrayBuffer()).catch(() => null);
+      if (r && r.ok) p.unsaved = false;
+    }
+  }
   let autoTimer = null, autoWarned = false;
   function autosave() {
     state.dirty = true;
     clearTimeout(autoTimer);
     autoTimer = setTimeout(async () => {
+      await flushImages();
       const r = await api.autosaveWrite(projectJson()).catch((e) => ({ ok: false, error: String(e) }));
       if (r && r.ok) { autoWarned = false; gcImages(); }
       else if (!autoWarned) { autoWarned = true; toast('자동 저장에 실패했어요. 저장 폴더를 확인해 주세요 (Ctrl+Shift+D): ' + (r && r.error || ''), 'err'); }

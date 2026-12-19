@@ -21,8 +21,28 @@ let dataDir = null, dataNote = '';
 const cfgFile = () => path.join(app.getPath('userData'), 'config.json');
 const readCfg = () => { try { return JSON.parse(fs.readFileSync(cfgFile(), 'utf8')); } catch (e) { return {}; } };
 const defaultDataDir = () => (TEST_DIR ? path.join(TEST_DIR, 'data') : path.join(app.getPath('documents'), '매뉴얼 메이커'));
-const imgDir = () => path.join(dataDir, IMG_DIRNAME);
+// 캡처 이미지 폴더: 저장 폴더 안이 기본이고, 거기에 쓸 수 없으면 프로그램 데이터 폴더로 대신 저장한다 (캡처가 실패하지 않도록)
+const imgDirs = () => [path.join(dataDir, IMG_DIRNAME), path.join(app.getPath('userData'), IMG_DIRNAME)];
+const imgDir = () => imgDirs()[0];
 const idOk = (id) => /^[a-z0-9]{4,40}$/i.test(String(id));
+const errText = (e) => `${e && e.code ? e.code + ': ' : ''}${e && e.message ? e.message : e}`;
+/** 이미지 한 장을 파일로 저장. 반환: { ok, fallback(대신 저장했는지), primaryError, error } */
+async function saveImageFile(id, buf) {
+  const res = { ok: false, fallback: false };
+  for (const [i, dir] of imgDirs().entries()) {
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      await fsp.writeFile(path.join(dir, `${id}.png`), buf);
+      res.ok = true; res.fallback = i > 0;
+      return res;
+    } catch (e) { if (i === 0) res.primaryError = errText(e); res.error = errText(e); }
+  }
+  return res;
+}
+async function readImageFile(id) {
+  for (const dir of imgDirs()) { try { return await fsp.readFile(path.join(dir, `${id}.png`)); } catch (e) { /* 다음 폴더 */ } }
+  return null;
+}
 function usable(dir) {
   try { fs.mkdirSync(dir, { recursive: true }); fs.accessSync(dir, fs.constants.W_OK); return true; } catch (e) { return false; }
 }
@@ -117,41 +137,41 @@ ipcMain.handle('capture', async (_e, wcId, id) => {
   const size = img.getSize();
   if (!size.width || !size.height) throw new Error('캡처된 화면이 비어 있습니다.');
   const png = img.toPNG();
-  if (idOk(id)) { await fsp.mkdir(imgDir(), { recursive: true }); await fsp.writeFile(path.join(imgDir(), `${id}.png`), png); }
-  return { png, width: size.width, height: size.height };
+  // 이미지 저장에 실패해도 캡처는 계속된다 (화면에는 바이너리를 그대로 돌려주고, 저장 결과만 알려 준다)
+  const saved = idOk(id) ? await saveImageFile(id, png) : { ok: false, error: '잘못된 이미지 이름' };
+  return { png, width: size.width, height: size.height, saved: saved.ok, fallback: saved.fallback, primaryError: saved.primaryError, saveError: saved.error };
 });
 ipcMain.handle('image:write', async (_e, id, bytes) => {
-  if (!idOk(id)) return false;
-  const f = path.join(imgDir(), `${id}.png`);
-  await fsp.mkdir(imgDir(), { recursive: true });
-  await fsp.writeFile(f, Buffer.from(bytes));
-  return true;
+  if (!idOk(id)) return { ok: false, error: '잘못된 이미지 이름' };
+  return saveImageFile(id, Buffer.from(bytes));
 });
 ipcMain.handle('image:read', async (_e, id) => {
-  if (!idOk(id)) return null;
-  try { return await fsp.readFile(path.join(imgDir(), `${id}.png`)); } catch (e) { return null; }
+  return idOk(id) ? readImageFile(id) : null;
 });
 // 더 이상 쓰이지 않는 캡처 이미지 정리 (keep = 지금 작업이 쓰는 id 목록)
 ipcMain.handle('image:gc', async (_e, keep) => {
   const keepSet = new Set((keep || []).map(String));
-  try {
-    for (const f of await fsp.readdir(imgDir())) {
+  for (const dir of imgDirs()) {
+    let files = [];
+    try { files = await fsp.readdir(dir); } catch (e) { continue; }          // 폴더가 아직 없으면 할 일 없음
+    for (const f of files) {
       const m = f.match(/^([a-z0-9]+)\.png$/i);
       if (!m || keepSet.has(m[1])) continue;
-      const file = path.join(imgDir(), f), stat = await fsp.stat(file).catch(() => null);
+      const file = path.join(dir, f), stat = await fsp.stat(file).catch(() => null);
       if (stat && Date.now() - stat.mtimeMs > (TEST_DIR ? 0 : 60000)) await fsp.unlink(file).catch(() => {});
     }
-  } catch (e) { /* 폴더가 아직 없으면 할 일 없음 */ }
+  }
   return true;
 });
 
 const autosavePath = () => path.join(dataDir, AUTOSAVE);
 ipcMain.handle('autosave:write', async (_e, json) => {
   try {   // 임시 파일에 쓴 뒤 바꿔치기 → 쓰는 도중 꺼져도 기존 파일이 깨지지 않는다
+    fs.mkdirSync(dataDir, { recursive: true });
     const tmp = autosavePath() + '.tmp';
     await fsp.writeFile(tmp, json); await fsp.rename(tmp, autosavePath());
     return { ok: true };
-  } catch (e) { return { ok: false, error: e.message }; }
+  } catch (e) { return { ok: false, error: errText(e) }; }
 });
 ipcMain.handle('autosave:read', async () => { try { return await fsp.readFile(autosavePath(), 'utf8'); } catch (e) { return null; } });
 
