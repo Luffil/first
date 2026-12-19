@@ -8,7 +8,7 @@
   "scripts": {
     "start": "electron .",
     "start:linux": "electron . --no-sandbox",
-    "test": "node test/unit.js",
+    "test": "node test/unit.js && node test/export.js",
     "dist": "electron-builder --win"
   },
   "dependencies": {
@@ -56,6 +56,10 @@
       "artifactName": "ManualMaker-Setup.exe",
       "deleteAppDataOnUninstall": false,
       "language": "1042"
-    }
+    },
+    "electronLanguages": [
+      "ko",
+      "en-US"
+    ]
   }
 }

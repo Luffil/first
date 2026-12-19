@@ -3,11 +3,11 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { esc, styleOf, FONT } = require('./util.js');
+const { esc, styleOf, textOf, cssDeco, FONT } = require('./util.js');
 const box = (r) => `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;`;
 
 function buildHtml(model) {
-  const font = FONT, S = styleOf(model);
+  const font = FONT, S = styleOf(model), T = textOf(model).title, N = textOf(model).note;
   const pages = model.pages.map((p) => {
     const notes = p.notes.map((n) => `
       <div class="note" style="${box(n)}">
@@ -30,12 +30,12 @@ function buildHtml(model) {
     .sheet { position: relative; width: ${model.W}px; height: ${model.H}px; overflow: hidden; page-break-after: always; break-after: page; background: ${S.bgColor}; }
     .sheet:last-child { page-break-after: auto; break-after: auto; }
     .sheet > * { position: absolute; }
-    .title { font: 800 ${model.titleSize || 26}px/46px ${font}; color: ${S.titleColor}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .title { font-family: ${T.css}; font-weight: ${T.bold ? 800 : 400}; font-style: ${T.italic ? 'italic' : 'normal'}; text-decoration: ${cssDeco(T)}; font-size: ${model.titleSize || 26}px; line-height: 46px; color: ${T.color}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .foot { display: flex; justify-content: space-between; font-size: 12px; line-height: 20px; color: ${S.footColor}; }
     .note { background: #fff; border: 1px solid #d0d5dd; border-radius: 10px; }
     .note > * { position: absolute; }
     .badge { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; color: #fff; font: 800 15px/26px ${font}; text-align: center; }
-    .ntext { line-height: 1.42; color: #111827; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; overflow: hidden; }
+    .ntext { font-family: ${N.css}; font-weight: ${N.bold ? 700 : 400}; font-style: ${N.italic ? 'italic' : 'normal'}; text-decoration: ${cssDeco(N)}; line-height: 1.42; color: ${N.color}; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; overflow: hidden; }
   </style></head><body>${pages}</body></html>`;
 }
 

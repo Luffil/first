@@ -19,13 +19,14 @@
         <kbd data-keys="manualTitle"></kbd>
       </label>
       <span id="pageCount" class="count"></span>
-      <div class="thumbsize" title="위쪽 페이지 카드 크기 (카드 위에서 Ctrl+마우스 휠도 가능)">
+      <div class="thumbsize" title="위쪽 페이지 카드 크기 (아래쪽 손잡이를 끌거나, 카드 위에서 Ctrl+마우스 휠)">
         <span>카드 크기</span>
         <button class="tbtn mini" data-act="thumbSmaller"><span>−</span><kbd data-keys="thumbSmaller"></kbd></button>
         <button class="tbtn mini" data-act="thumbBigger"><span>＋</span><kbd data-keys="thumbBigger"></kbd></button>
       </div>
     </div>
     <div id="thumbs"></div>
+    <div id="stripGrip" title="위아래로 끌어서 페이지 카드 크기 조절 (더블클릭: 원래 크기)"><i></i></div>
   </header>
 
   <!-- 웹페이지 탭 (은행, 엑셀 등 여러 화면을 오가며 캡처) -->
@@ -48,12 +49,44 @@
     <button class="tbtn" data-act="home" title="시작 화면"><span>🏠</span><kbd data-keys="home"></kbd></button>
     <input id="url" type="text" placeholder="사용할 웹페이지 주소를 입력하고 Enter (예: https://example.com)" spellcheck="false">
     <kbd data-keys="urlFocus"></kbd>
+    <button class="tbtn" data-act="favToggle" id="favStar" title="지금 페이지를 즐겨찾기에 넣기/빼기"><span>☆</span><kbd data-keys="favToggle"></kbd></button>
     <div class="zoombar" title="웹페이지를 줄이면 한 화면에 더 많은 내용이 들어가서 캡처에도 그대로 담겨요">
       <button class="tbtn" data-act="zoomOut"><span>−</span><kbd data-keys="zoomOut"></kbd></button>
       <button class="tbtn zoomval" data-act="zoomReset"><span id="zoomLbl">100%</span><kbd data-keys="zoomReset"></kbd></button>
       <button class="tbtn" data-act="zoomIn"><span>＋</span><kbd data-keys="zoomIn"></kbd></button>
       <button class="tbtn" data-act="fullscreen"><span>⛶</span><kbd data-keys="fullscreen"></kbd></button>
     </div>
+  </div>
+
+  <!-- 즐겨찾기 막대 (즐겨찾기가 있을 때만 보임) -->
+  <div id="favbar" hidden>
+    <span class="fav-h">⭐ 즐겨찾기 <kbd data-keys="favJump" data-text="Alt + 1~9"></kbd></span>
+    <div id="favs"></div>
+  </div>
+
+  <!-- 편집 중 글씨 모양 막대: 제목/설명 칸에 들어가면 그 칸의 글씨 모양을 바꿔요 -->
+  <div id="fmtbar">
+    <span class="fm-h">✏️ 글씨 모양</span>
+    <div class="fm-grp">
+      <button class="tbtn mini" data-act="fmtTitle"><span>제목</span><kbd data-keys="fmtTitle"></kbd></button>
+      <button class="tbtn mini" data-act="fmtNote"><span>설명</span><kbd data-keys="fmtNote"></kbd></button>
+    </div>
+    <div class="fm-grp">
+      <select id="fmtFontSel" title="글꼴"></select><kbd data-keys="fmtFont"></kbd>
+    </div>
+    <div class="fm-grp">
+      <button class="tbtn mini" data-act="fmtSmaller"><span>A−</span><kbd data-keys="fmtSmaller"></kbd></button>
+      <b id="fmtSize">18</b>
+      <button class="tbtn mini" data-act="fmtBigger"><span>A＋</span><kbd data-keys="fmtBigger"></kbd></button>
+    </div>
+    <div class="fm-grp">
+      <button class="tbtn mini fm-b" data-act="fmtBold"><span>B</span><kbd data-keys="fmtBold"></kbd></button>
+      <button class="tbtn mini fm-i" data-act="fmtItalic"><span>I</span><kbd data-keys="fmtItalic"></kbd></button>
+      <button class="tbtn mini fm-u" data-act="fmtUnderline"><span>U</span><kbd data-keys="fmtUnderline"></kbd></button>
+      <button class="tbtn mini fm-s" data-act="fmtStrike"><span>S</span><kbd data-keys="fmtStrike"></kbd></button>
+      <button class="tbtn mini" data-act="fmtColor" title="글씨 색 (누를 때마다 다음 색)"><span><i id="fmtColorSw"></i> 색</span><kbd data-keys="fmtColor"></kbd></button>
+    </div>
+    <span class="fm-tip">제목·설명 칸을 누르면 그 칸의 글씨 모양이 바뀌어요 (매뉴얼 전체에 적용)</span>
   </div>
 
   <main id="stagewrap">
@@ -192,6 +225,18 @@
       </div>
       <div class="dlg-foot">
         <button class="btn primary" data-act="styleClose"><span class="lbl">완료</span><span class="keys" data-keys="styleClose"></span></button>
+      </div>
+    </div>
+  </div>
+  <!-- 종료 전 저장 확인 창 -->
+  <div id="quitDlg" class="overlay" hidden tabindex="-1">
+    <div class="dlg-card small">
+      <h2>💾 저장하고 끝낼까요?</h2>
+      <p class="sub" id="quitMsg"></p>
+      <div class="quit-btns">
+        <button class="btn primary" data-act="quitSave"><span class="lbl">저장하고 끝내기</span><span class="keys" data-keys="quitSave"></span></button>
+        <button class="btn" data-act="quitDiscard"><span class="lbl">저장 안 하고 끝내기</span><span class="keys" data-keys="quitDiscard"></span></button>
+        <button class="btn" data-act="quitCancel"><span class="lbl">취소 (계속 작업)</span><span class="keys" data-keys="quitCancel"></span></button>
       </div>
     </div>
   </div>

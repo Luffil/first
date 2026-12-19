@@ -20,6 +20,18 @@
   // 설명칸(카드) 너비 조절 — 왼쪽/오른쪽 배치는 너비(px), 아래 배치는 한 줄에 놓는 칸 수
   const NOTE_W_DEFAULT = 360, NOTE_W_MIN = 240, NOTE_W_MAX = 560, NOTE_W_STEP = 40, COLS_MAX = 4;
   const MIN_CARD = 52, GAP = 12, TEXT_PAD_Y = 12;
+  // 글꼴 (Windows 에 기본으로 있는 한글 글꼴). css = 화면/PDF 용 글꼴 목록, face = PPT/HWPX 에 적는 글꼴 이름
+  const FONTS = [
+    { id: 'malgun', label: '맑은 고딕', face: '맑은 고딕', css: "'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo','NanumGothic','Noto Sans CJK KR',sans-serif" },
+    { id: 'dotum', label: '돋움', face: '돋움', css: "'Dotum','돋움','NanumGothic','Noto Sans CJK KR',sans-serif" },
+    { id: 'gulim', label: '굴림', face: '굴림', css: "'Gulim','굴림','NanumGothic','Noto Sans CJK KR',sans-serif" },
+    { id: 'batang', label: '바탕', face: '바탕', css: "'Batang','바탕','NanumMyeongjo','Noto Serif CJK KR',serif" },
+    { id: 'gungsuh', label: '궁서', face: '궁서', css: "'Gungsuh','궁서','NanumMyeongjo','Noto Serif CJK KR',serif" },
+    { id: 'nanum', label: '나눔고딕', face: '나눔고딕', css: "'NanumGothic','나눔고딕','Malgun Gothic','Noto Sans CJK KR',sans-serif" },
+  ];
+  const fontOf = (id) => FONTS.find((f) => f.id === id) || FONTS[0];
+  const TEXT_COLORS = ['', '#111827', '#DC2626', '#2563EB', '#16A34A', '#D97706', '#7C3AED', '#FFFFFF'];   // '' = 자동(배경에 맞춤)
+  const defaultTextStyle = (bold) => ({ font: 'malgun', bold: !!bold, italic: false, underline: false, strike: false, color: '' });
   const COLORS = ['#E5322D', '#2563EB', '#16A34A', '#F59E0B', '#9333EA', '#0891B2'];
   const FONT = "'Malgun Gothic','Apple SD Gothic Neo','NanumGothic','Noto Sans CJK KR','Noto Sans KR',sans-serif";
 
@@ -67,6 +79,7 @@
    * page.layout   : 'below' | 'left' | 'right'
    * page.cols     : (아래 배치) 한 줄에 놓는 설명칸 수. 없으면 자동(최대 3)
    * page.noteW    : (왼쪽/오른쪽 배치) 설명칸 너비. 없으면 글 양에 맞춰 자동
+   * page.noteH    : (아래 배치) 설명 영역 전체 높이. 없으면 글 양에 맞춰 자동
    */
   function layoutPage(page, opts) {
     opts = opts || {};
@@ -80,7 +93,10 @@
 
     const cols = below ? clamp(page.cols || Math.min(Math.max(n, 1), 3), 1, Math.min(COLS_MAX, Math.max(n, 1))) : 1;
     const texts = Array.from({ length: n }, (_, i) => (boxes[i] && boxes[i].text) || '');
-    const budget = below ? Math.round(C.h * 0.6) : C.h;     // 설명칸이 차지할 수 있는 최대 높이
+    // 아래 배치에서 설명 영역 높이를 직접 정했으면(끌기) 그 높이에 맞춘다: 모자라면 글씨를 줄이고, 남으면 칸을 늘린다
+    const rowCount = below ? Math.ceil(Math.max(n, 1) / cols) : 0;
+    const target = below && n && page.noteH ? clamp(page.noteH, rowCount * MIN_CARD + (rowCount - 1) * GAP, Math.round(C.h * 0.7)) : 0;
+    const budget = below ? (target || Math.round(C.h * 0.6)) : C.h;     // 설명칸이 차지할 수 있는 최대 높이
 
     const plan = (fs, textW) => {
       const hs = texts.map((t) => cardHeight(t, fs, textW, measure));
@@ -110,12 +126,18 @@
       if (below) p.rows = p.rows.map((h) => Math.max(MIN_CARD, h * k)); else p.hs = p.hs.map((h) => Math.max(MIN_CARD, h * k));
       p.total = budget;
     }
+    if (target && p.total < target) {
+      const extra = (target - p.total) / p.rows.length;
+      p.rows = p.rows.map((h) => h + extra);
+      p.total = target;
+    }
 
     let fig = { ...C }, divider = null;
     const rects = [];
     if (n > 0) {
       if (below) {
         fig = { x: C.x, y: C.y, w: C.w, h: C.h - p.total - 14 };
+        divider = { x: C.x, y: fig.y + fig.h + 2, w: C.w, h: 10, horizontal: true };
         const rowY = [];
         let y = fig.y + fig.h + 14;
         p.rows.forEach((h, r) => { rowY[r] = y; y += h + GAP; });
@@ -148,7 +170,7 @@
         textRect: { x: r.x + 50, y: r.y + 6, w: r.w - 58, h: r.h - TEXT_PAD_Y }, fs,
       };
     });
-    return { W, H, title: TITLE, footer: FOOTER, fig, img, notes, fs, divider, cols, noteW, autoW };
+    return { W, H, title: TITLE, footer: FOOTER, fig, img, notes, fs, divider, cols, noteW, autoW, notesH: n ? p.total : 0 };
   }
 
   /* ── 배경 · 워터마크 ── */
@@ -173,7 +195,7 @@
   return {
     TITLE_DEFAULT, TITLE_MIN, TITLE_MAX, NOTE_DEFAULT, NOTE_MIN, NOTE_MAX,
     NOTE_W_MIN, NOTE_W_MAX, NOTE_W_STEP, COLS_MAX,
-    W, H, BADGE_D, COLORS, FONT,
+    W, H, BADGE_D, COLORS, FONT, FONTS, fontOf, TEXT_COLORS, defaultTextStyle,
     layoutPage, badgeCenter, sortedBoxes, textColors, watermarkRect,
   };
 });

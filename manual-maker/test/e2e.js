@@ -128,6 +128,16 @@ fs.mkdirSync(OUT, { recursive: true });
   for (let i = 0; i < 6; i++) await win.keyboard.press('Alt+Equal');          // 원래 크기로
   await win.evaluate(() => { const ta = document.querySelector('.note .ntext'); ta.value = '이름과 연락처를 입력합니다.\n필수 항목입니다.'; ta.dispatchEvent(new Event('input', { bubbles: true })); });
   assert.equal(await win.evaluate(() => window.__mm.state.project.settings.noteMax), 18, '설명 글씨 크기 복귀');
+  // 4-3b) 아래 배치: 손잡이를 위로 끌면 설명 영역이 커지고, 더블클릭하면 자동으로 되돌아온다
+  const dh = await win.locator('.divider.h').boundingBox();
+  const hh0 = await win.evaluate(() => Math.round(window.__mm.state.lo.notesH));
+  await win.mouse.move(dh.x + dh.width / 2, dh.y + dh.height / 2);
+  await win.mouse.down(); await win.mouse.move(dh.x + dh.width / 2, dh.y + dh.height / 2 - 40, { steps: 5 }); await win.mouse.up();
+  const hh1 = await win.evaluate(() => ({ h: Math.round(window.__mm.state.lo.notesH), noteH: window.__mm.state.cur.noteH }));
+  assert.ok(hh1.noteH > 0 && hh1.h > hh0 + 20, `설명 영역 높이 끌기: ${hh0} → ${hh1.h}`);
+  const dh2 = await win.locator('.divider.h').boundingBox();
+  await win.mouse.dblclick(dh2.x + dh2.width / 2, dh2.y + dh2.height / 2);
+  assert.equal(await win.evaluate(() => window.__mm.state.cur.noteH), undefined, '더블클릭: 자동으로 되돌림');
   // 아래 배치: 한 줄 칸 수 / 왼쪽 배치: 자동 너비 → 직접 조절(버튼 · 손잡이 끌기)
   const colsBefore = await win.evaluate(() => window.__mm.state.lo.cols);
   await win.keyboard.press('Alt+Shift+Minus');                                  // 좁게 = 한 줄에 칸 더 많이 (이미 최대일 수 있음)
@@ -145,6 +155,35 @@ fs.mkdirSync(OUT, { recursive: true });
   const side2 = await win.evaluate(() => window.__mm.state.lo.noteW);
   assert.ok(side2 > side1.w, `손잡이를 끌어 너비 조절: ${side1.w} → ${side2}`);
   await shot('04c-note-size');
+
+  // 4-4) 글씨 모양 막대: 제목 칸에 들어가면 제목, 설명 칸에 들어가면 설명이 대상이 되고, 단축키로 굵기·밑줄·글꼴·크기를 바꾼다
+  await win.keyboard.press('F2');
+  assert.equal(await win.evaluate(() => window.__mm.state.fmtTarget), 'title', '제목 칸 → 대상: 제목');
+  const css = (sel) => win.evaluate((q) => { const c = getComputedStyle(document.querySelector(q)); return { w: c.fontWeight, d: c.textDecorationLine, f: c.fontFamily }; }, sel);
+  assert.equal((await css('.sh-title')).w, '800', '제목은 기본이 굵게');
+  await win.keyboard.press('Control+b');
+  assert.equal((await css('.sh-title')).w, '400', '굵게 끄기');
+  await win.keyboard.press('Control+b');
+  await win.keyboard.press('Control+u');
+  assert.match((await css('.sh-title')).d, /underline/, '제목 밑줄');
+  await win.keyboard.press('Control+Shift+x');
+  assert.match((await css('.sh-title')).d, /line-through/, '제목 취소선');
+  await win.keyboard.press('Control+u'); await win.keyboard.press('Control+Shift+x');
+  await win.keyboard.press('Alt+f');
+  assert.match((await css('.sh-title')).f, /Dotum|돋움/, '글꼴 바뀜(돋움)');
+  for (let i = 0; i < 5; i++) await win.keyboard.press('Alt+f');                  // 6개 글꼴을 한 바퀴 돌아 원래대로
+  assert.equal(await win.evaluate(() => window.__mm.state.project.settings.titleStyle.font), 'malgun');
+  await win.locator('.note .ntext').first().click();
+  assert.equal(await win.evaluate(() => window.__mm.state.fmtTarget), 'note', '설명 칸 → 대상: 설명');
+  await win.keyboard.press('Control+Shift+Period');
+  assert.equal(await win.evaluate(() => window.__mm.state.project.settings.noteMax), 19, '설명 글씨 +1');
+  await win.keyboard.press('Control+Shift+Comma');
+  await win.keyboard.press('Control+b');
+  assert.equal((await css('.note .ntext')).w, '700', '설명 굵게');
+  await win.keyboard.press('Control+b');
+  await win.keyboard.press('Escape');
+  assert.equal(await win.evaluate(() => JSON.stringify([window.__mm.state.project.settings.noteMax, window.__mm.state.project.settings.noteStyle.bold])), '[18,false]');
+  await shot('04d-fmtbar');
 
   // 5) 완료 → 쌓이기
   await win.keyboard.press('Control+Enter');
@@ -184,13 +223,23 @@ fs.mkdirSync(OUT, { recursive: true });
   // 5-5) 위쪽 카드 크기: Alt+. 로 키우고 Alt+, 로 줄인다
   realKey('alt+period');
   await win.waitForTimeout(200);
-  assert.equal(await win.evaluate(() => document.querySelector('#thumbs').style.getPropertyValue('--thumbw')), '190px', '카드 크게');
+  assert.equal(await win.evaluate(() => document.querySelector('#thumbs').style.getPropertyValue('--thumbw')), '170px', '카드 크게');
   realKey('alt+comma');
   await win.waitForTimeout(200);
   assert.equal(await win.evaluate(() => document.querySelector('#thumbs').style.getPropertyValue('--thumbw')), '150px', '카드 원래 크기');
 
+  const gp = await win.locator('#stripGrip').boundingBox();
+  const gx = 80;                                   // 손잡이 왼쪽 부분을 누른다 (가운데에는 안내 알림이 떠 있을 수 있음)
+  await win.mouse.move(gp.x + gx, gp.y + gp.height / 2);
+  await win.mouse.down(); await win.mouse.move(gp.x + gx, gp.y + gp.height / 2 + 50, { steps: 6 }); await win.mouse.up();
+  const tw1 = await win.evaluate(() => window.__mm.state.thumbW);
+  assert.ok(tw1 > 200 && tw1 < 300, `카드 크기를 끌어서 조절: ${tw1}`);
+  const gp2 = await win.locator('#stripGrip').boundingBox();
+  await win.mouse.dblclick(gp2.x + gx, gp2.y + gp2.height / 2);
+  assert.equal(await win.evaluate(() => window.__mm.state.thumbW), 150, '손잡이 더블클릭: 원래 크기');
+
   // 5-6) 탭: 새 탭(은행) → 이름 바꾸기 → 번호/순환 이동 → 다른 탭 캡처 → 닫기
-  const firstImg = await win.evaluate(() => window.__mm.state.project.pages[0].img.length);
+  const firstImg = await win.evaluate(() => window.__mm.state.project.pages[0].blob.size);
   realKey('ctrl+t');
   await win.waitForFunction(() => window.__mm.state.tabs.length === 2 && window.__mm.state.tab === 1);
   await win.waitForTimeout(300);
@@ -211,9 +260,27 @@ fs.mkdirSync(OUT, { recursive: true });
   assert.match(await win.inputValue('#url'), /fixture2\.html$/, '2번 탭 주소');
   realKey('F8');                                       // 은행 탭 캡처
   await win.waitForSelector('#app[data-mode="edit"]', { timeout: 8000 });
-  assert.notEqual(await win.evaluate(() => window.__mm.state.cur.img.length), firstImg, '다른 탭의 화면이 캡처됨');
+  assert.notEqual(await win.evaluate(() => window.__mm.state.cur.blob.size), firstImg, '다른 탭의 화면이 캡처됨');
   await win.evaluate(() => window.__mm.run('cancel'));
   await win.waitForSelector('#app[data-mode="browse"]');
+  // 5-7) 즐겨찾기: Ctrl+D 로 넣고, 다른 탭에서 Alt+1 로 그 사이트로 이동, ✕ 로 빼기. 취소한 캡처의 이미지 파일은 정리된다
+  realKey('ctrl+1');
+  await win.waitForFunction(() => window.__mm.state.tab === 0);
+  realKey('ctrl+d');
+  await win.waitForFunction(() => window.__mm.state.favs.length === 1);
+  assert.match(await win.evaluate(() => window.__mm.state.favs[0].url), /fixture\.html$/, '즐겨찾기 주소');
+  assert.equal(await win.evaluate(() => document.querySelector('#favbar').hidden), false, '즐겨찾기 막대 표시');
+  assert.equal(await win.locator('#favStar span').innerText(), '★', '별 표시');
+  realKey('ctrl+2');
+  await win.waitForFunction(() => window.__mm.state.tab === 1);
+  realKey('alt+1');
+  await win.waitForFunction(() => /fixture\.html$/.test(window.__mm.state.tabs[1].url), null, { timeout: 8000 });
+  await shot('05d-favs');
+  await win.click('#favs .fav .x');
+  assert.equal(await win.evaluate(() => window.__mm.state.favs.length), 0, '즐겨찾기 빼기');
+  assert.equal(await win.evaluate(() => document.querySelector('#favbar').hidden), true, '비면 막대 숨김');
+  const keepPngs = fs.readdirSync(path.join(OUT, 'data', '작업이미지')).length;
+  assert.equal(keepPngs, 1, `취소한 캡처의 이미지는 지워짐 (남은 파일 ${keepPngs}개)`);
   realKey('ctrl+w');
   await win.waitForFunction(() => window.__mm.state.tabs.length === 1);
   assert.equal(await win.evaluate(() => window.__mm.state.tab), 0, '탭을 닫으면 남은 탭으로');
@@ -247,6 +314,15 @@ fs.mkdirSync(OUT, { recursive: true });
   await win.keyboard.press('Control+Enter');
   await win.waitForSelector('#app[data-mode="browse"]');
   await shot('07-browse-two-pages');
+
+  // 7-1) 캡처 이미지는 파일로 저장되고, 자동 저장 파일에는 그림이 들어가지 않아 작다
+  await win.waitForTimeout(900);
+  const pngs = fs.readdirSync(path.join(OUT, 'data', '작업이미지')).sort();
+  const autoTxt = fs.readFileSync(path.join(OUT, 'data', '자동저장.manual.json'), 'utf8');
+  const autoPages = JSON.parse(autoTxt).pages;
+  assert.equal(pngs.length, 2, '이미지 파일 2개');
+  assert.deepEqual(pngs, autoPages.map((p) => p.id + '.png').sort(), '이미지 파일 이름 = 페이지 id');
+  assert.ok(!/"img"/.test(autoTxt) && autoTxt.length < 60000, `자동 저장 파일에는 그림이 없다 (${autoTxt.length} bytes)`);
 
   // 7-2) 배경 · 워터마크 창: 진짜 키(Ctrl+Shift+B, 숫자, P/S/O)로 설정 → 내보내기 모델에 반영
   realKey('ctrl+shift+b');
@@ -327,6 +403,21 @@ fs.mkdirSync(OUT, { recursive: true });
   assert.ok(saved.pages.length === 2 && saved.pages.every((p) => /^data:image\/jpeg/.test(p.thumb)), '저장 파일에 미리보기가 들어 있다');
   console.log('files:', fs.readdirSync(OUT));
   console.log('console errors:', errors);
-  await app.close();
+  // 10) 종료 전 저장 확인: 바뀐 게 있으면 묻고, 취소하면 계속 작업, '저장하고 끝내기'는 파일로 저장한 뒤 끝낸다
+  const closeWin = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
+  await win.evaluate(() => { window.__mm.state.dirty = true; });
+  await closeWin();
+  await win.waitForFunction(() => window.__mm.state.dialog === 'quit', null, { timeout: 8000 });
+  await shot('10-quit-dialog');
+  await win.keyboard.press('Escape');                                              // 취소 → 계속
+  await win.waitForFunction(() => window.__mm.state.dialog === null);
+  assert.equal(await mode(), 'browse', '취소하면 창이 그대로 열려 있다');
+  const exited = new Promise((r) => app.process().once('exit', r));
+  fs.rmSync(path.join(OUT, '새 매뉴얼.manual.json'), { force: true });
+  await closeWin();
+  await win.waitForFunction(() => window.__mm.state.dialog === 'quit');
+  await win.keyboard.press('s');                                                   // 저장하고 끝내기
+  await exited;
+  assert.ok(fs.existsSync(path.join(OUT, '새 매뉴얼.manual.json')), '저장하고 끝내기: 파일이 저장됨');
   console.log('E2E OK');
 })().catch((e) => { console.error('E2E FAIL', e); process.exit(1); });

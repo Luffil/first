@@ -8,7 +8,7 @@ const JSZip = require('jszip');
 
 const HU = 75; // 1px(96dpi) = 75 HWPUNIT
 const hu = (v) => Math.round(v * HU);
-const { esc, styleOf } = require('./util.js');
+const { esc, styleOf, textOf } = require('./util.js');
 
 const SECPR = (w, h) => `<hp:secPr textDirection="HORIZONTAL" spaceColumns="1134" tabStop="8000" outlineShapeIDRef="1" memoShapeIDRef="0" textVerticalWidthHead="0" masterPageCnt="0"><hp:grid lineGrid="0" charGrid="0" wonggojiFormat="0"/><hp:startNum pageStartsOn="BOTH" page="0" pic="0" tbl="0" equation="0"/><hp:visibility hideFirstHeader="0" hideFirstFooter="0" hideFirstMasterPage="0" border="SHOW_ALL" fill="SHOW_ALL" hideFirstPageNum="0" hideFirstEmptyLine="0" showLineNumber="0"/><hp:pagePr landscape="NARROWLY" width="${w}" height="${h}" gutterType="LEFT_ONLY"><hp:margin header="0" footer="0" gutter="0" left="0" right="0" top="0" bottom="0"/></hp:pagePr><hp:footNotePr><hp:autoNumFormat type="DIGIT" userChar="" prefixChar="" suffixChar=")" supscript="0"/><hp:noteLine length="-1" type="SOLID" width="0.12 mm" color="#000000"/><hp:noteSpacing betweenNotes="283" belowLine="567" aboveLine="850"/><hp:numbering type="CONTINUOUS" newNum="1"/><hp:placement place="EACH_COLUMN" beneathText="0"/></hp:footNotePr><hp:endNotePr><hp:autoNumFormat type="DIGIT" userChar="" prefixChar="" suffixChar=")" supscript="0"/><hp:noteLine length="14692344" type="SOLID" width="0.12 mm" color="#000000"/><hp:noteSpacing betweenNotes="0" belowLine="567" aboveLine="850"/><hp:numbering type="CONTINUOUS" newNum="1"/><hp:placement place="END_OF_DOCUMENT" beneathText="0"/></hp:endNotePr></hp:secPr><hp:ctrl><hp:colPr id="" type="NEWSPAPER" layout="LEFT" colCount="1" sameSz="1" sameGap="0"/></hp:ctrl>`;
 
@@ -25,12 +25,16 @@ function makeHeader() {
 
   const charKeys = new Map(), chars = [];
   const baseChar = (h.match(/<hh:charPr id=/g) || []).length;
-  const charPr = (px, color, bold) => {
-    const key = `${px}|${color}|${bold}`;
+  // 쓰는 글꼴만 7개 언어 글꼴 목록 끝에 덧붙인다 (기존 함초롬 글꼴 3개는 id 0~2)
+  const faces = [];
+  const fontId = (face) => { if (!face) return 1; let i = faces.indexOf(face); if (i < 0) { faces.push(face); i = faces.length - 1; } return 3 + i; };
+  const charPr = (px, color, bold, x = {}) => {
+    const key = `${px}|${color}|${bold}|${x.face}|${x.italic}|${x.underline}|${x.strike}`;
     if (charKeys.has(key)) return charKeys.get(key);
     const id = baseChar + chars.length;
     const z = (v) => `hangul="${v}" latin="${v}" hanja="${v}" japanese="${v}" other="${v}" symbol="${v}" user="${v}"`;
-    chars.push(`<hh:charPr id="${id}" height="${Math.round(px * 75)}" textColor="${color}" shadeColor="none" useFontSpace="0" useKerning="0" symMark="NONE" borderFillIDRef="1"${bold ? ' bold="1"' : ''}><hh:fontRef ${z(1)}/><hh:ratio ${z(100)}/><hh:spacing ${z(0)}/><hh:relSz ${z(100)}/><hh:offset ${z(0)}/>${bold ? '<hh:bold/>' : ''}</hh:charPr>`);
+    const fid = fontId(x.face);
+    chars.push(`<hh:charPr id="${id}" height="${Math.round(px * 75)}" textColor="${color}" shadeColor="none" useFontSpace="0" useKerning="0" symMark="NONE" borderFillIDRef="1"${x.italic ? ' italic="1"' : ''}${bold ? ' bold="1"' : ''}><hh:fontRef ${z(fid)}/><hh:ratio ${z(100)}/><hh:spacing ${z(0)}/><hh:relSz ${z(100)}/><hh:offset ${z(0)}/>${x.italic ? '<hh:italic/>' : ''}${bold ? '<hh:bold/>' : ''}${x.underline ? `<hh:underline type="BOTTOM" shape="SOLID" color="${color}"/>` : ''}${x.strike ? `<hh:strikeout shape="SOLID" color="${color}"/>` : ''}</hh:charPr>`);
     charKeys.set(key, id);
     return id;
   };
@@ -46,6 +50,10 @@ function makeHeader() {
   return {
     charPr, PARA_LEFT, PARA_RIGHT, BF_NONE, BF_CARD,
     finish() {
+      if (faces.length) {
+        const add = faces.map((f, k) => `<hh:font id="${3 + k}" face="${esc(f)}" type="TTF" isEmbedded="0"><hh:typeInfo familyType="FCAT_GOTHIC" weight="6" proportion="4" contrast="0" strokeVariation="1" armStyle="1" letterform="1" midline="1" xHeight="1"/></hh:font>`).join('');
+        h = h.replace(/<hh:fontface lang="(\w+)" fontCnt="3">([\s\S]*?)<\/hh:fontface>/g, (m, lang, body) => `<hh:fontface lang="${lang}" fontCnt="${3 + faces.length}">${body}${add}</hh:fontface>`);
+      }
       bump('charProperties', chars);
       bump('paraProperties', [paraXml(PARA_LEFT, 'LEFT'), paraXml(PARA_RIGHT, 'RIGHT')]);
       bump('borderFills', [card]);
@@ -56,7 +64,7 @@ function makeHeader() {
 
 function exportHwpx(model, file) {
   const PW = hu(model.W), PH = hu(model.H), S = styleOf(model);
-  const H = makeHeader();
+  const H = makeHeader(), T = textOf(model).title, N = textOf(model).note;
   let idSeq = 5000, z = 0;
   const nextId = () => ++idSeq;
 
@@ -92,10 +100,10 @@ function exportHwpx(model, file) {
   const sections = model.pages.map((p, i) => {
     // 배경: 맨 뒤에 깔리는 그림 (색만 정했으면 그 색의 작은 그림을 페이지 크기로 늘려 깐다)
     let objs = S.bgImage || S.bgSolid ? pic(S.bgImage || S.bgSolid, { x: 0, y: 0, w: model.W, h: model.H }, 'BEHIND_TEXT') : '';
-    if (p.title) objs += box(p.titleRect, H.BF_NONE, { l: 0, r: 0, t: 0, b: 0, v: 'CENTER' }, paras(p.title, H.charPr(model.titleSize || 26, S.titleColor, true), H.PARA_LEFT));
+    if (p.title) objs += box(p.titleRect, H.BF_NONE, { l: 0, r: 0, t: 0, b: 0, v: 'CENTER' }, paras(p.title, H.charPr(model.titleSize || 26, T.color, T.bold, T), H.PARA_LEFT));
     objs += pic(p.image, p.img);
     for (const n of p.notes) {
-      objs += box(n, H.BF_CARD, { l: n.textRect.x - n.x, r: 8, t: n.textRect.y - n.y, b: 6 }, paras(n.text, H.charPr(n.fs, '#111827', false), H.PARA_LEFT));
+      objs += box(n, H.BF_CARD, { l: n.textRect.x - n.x, r: 8, t: n.textRect.y - n.y, b: 6 }, paras(n.text, H.charPr(n.fs, N.color, N.bold, N), H.PARA_LEFT));
       objs += pic(n.badgeImage, { x: n.badge.x, y: n.badge.y, w: n.badge.d, h: n.badge.d });
     }
     const f = p.footerRect, half = { x: f.x, y: f.y, w: f.w / 2, h: f.h }, half2 = { x: f.x + f.w / 2, y: f.y, w: f.w / 2, h: f.h };

@@ -9,7 +9,7 @@ const Layout = require('../src/layout.js');
 const seen = {};
 for (const s of SC.SHORTCUTS) {
   for (const k of s.keys) {
-    for (const scope of s.scope === 'all' ? ['browse', 'edit', 'style'] : [s.scope]) {
+    for (const scope of s.scope === 'all' ? ['browse', 'edit', 'style', 'quit'] : [s.scope]) {
       const key = scope + ':' + k;
       assert.ok(!seen[key], `단축키 충돌: ${key} (${seen[key]} / ${s.id})`);
       seen[key] = s.id;
@@ -82,9 +82,21 @@ for (const layout of ['below', 'left', 'right']) {
 // 설명칸 너비(왼쪽/오른쪽)와 한 줄 칸 수(아래)
 const narrow = Layout.layoutPage({ ...mk('left', 2), noteW: 240 }), wide = Layout.layoutPage({ ...mk('left', 2), noteW: 520 });
 assert.ok(narrow.notes[0].w === 240 && wide.notes[0].w === 520 && narrow.img.w > wide.img.w, '설명칸 너비 조절');
-assert.ok(narrow.divider && Layout.layoutPage(mk('below', 2)).divider === null, '손잡이는 왼쪽/오른쪽 배치에만');
+assert.ok(narrow.divider && !narrow.divider.horizontal && Layout.layoutPage(mk('below', 2)).divider.horizontal === true, '손잡이: 왼쪽/오른쪽 = 세로, 아래 = 가로');
 const c1 = Layout.layoutPage({ ...mk('below', 4), cols: 1 }), c4 = Layout.layoutPage({ ...mk('below', 4), cols: 4 });
 assert.ok(c1.cols === 1 && c4.cols === 4 && c1.notes[0].w > c4.notes[0].w, '한 줄 칸 수 조절');
+// 아래 배치: 설명 영역 높이를 끌어서 정한다 (noteH) — 모자라면 글씨가 줄고, 남으면 칸이 늘어난다
+const longText = '설명이 꽤 긴 문장입니다. '.repeat(10);
+const bt = (extra) => Layout.layoutPage({ ...withText('below', 3, longText), ...extra }, { noteMax: 20 });
+const autoH = bt({}), big = bt({ noteH: 330 }), tiny = bt({ noteH: 120 });
+assert.ok(Math.abs(big.notesH - 330) < 1 && Math.abs(tiny.notesH - 120) < 1, `설명 영역 높이가 끈 값을 따름: ${big.notesH}, ${tiny.notesH}`);
+assert.ok(big.img.h < autoH.img.h || autoH.notesH >= 330, '설명 영역을 키우면 그림이 작아짐');
+assert.ok(tiny.img.h > big.img.h && tiny.fs <= big.fs, '설명 영역을 줄이면 그림이 커지고 글씨가 같거나 작아짐');
+assert.ok(bt({ noteH: 99999 }).notesH <= Math.round(Layout.CONTENT_H_FOR_TEST || 612 * 0.7) + 1, '설명 영역 최대 높이 제한');
+// 글꼴 · 글씨 모양 기본값
+assert.equal(Layout.FONTS.length, 6);
+assert.equal(Layout.fontOf('nope').id, 'malgun', '모르는 글꼴은 맑은 고딕으로');
+assert.deepEqual(Layout.defaultTextStyle(true), { font: 'malgun', bold: true, italic: false, underline: false, strike: false, color: '' });
 // 배경 · 워터마크
 assert.equal(Layout.textColors('#000000').dark, true);
 assert.equal(Layout.textColors('#FBF7EC').dark, false);
