@@ -981,13 +981,6 @@
     c.textContent = '\u200E' + dir;      // 긴 경로는 앞을 줄이고 끝(실제 폴더)을 보여 준다
     c.title = dir;
   }
-  async function refreshDataDir() {
-    const info = await api.dataInfo();
-    showDataDir(info.dir);
-    if (info.note) toast(info.note, 'warn');
-    return info.dir;
-  }
-
   /* ───────────────────────── 패널을 창 높이에 맞추기 ───────────────────────── */
   function fitPanel() {
     const p = $('#panel'), inner = $('#panelInner');
@@ -1452,6 +1445,7 @@
   }, true);
   api.onShortcut((id, combo) => run(id, combo));
   api.onBeforeClose(askQuit);
+  api.onDataDir((info) => { showDataDir(info.dir); if (info.note) toast(info.note, 'warn'); });      // 저장 폴더를 쓸 수 없게 돼서 다른 곳으로 옮겼을 때
 
   $('#manualTitle').addEventListener('input', (e) => {
     state.project.name = e.target.value || '새 매뉴얼';
@@ -1472,15 +1466,19 @@
   updatePanel();
   renderStrip();
   api.setMode('browse');
-  refreshDataDir().catch(() => {});
-  (async () => {
+  (async () => {              // 저장 위치를 확인하고, 이전 작업이 있으면 불러온다 (두 알림은 하나로 합쳐서 경고가 사라지지 않게)
+    let info = { dir: '', note: '' }, count = 0;
+    try { info = await api.dataInfo(); showDataDir(info.dir); } catch (e) { /* 표시만 못 함 */ }
     try {
       const j = await api.autosaveRead();
       if (j) {
         const d = JSON.parse(j);
-        if (d.pages && d.pages.length) { await loadProject(j); state.dirty = false; toast(`이전 작업 ${d.pages.length}장을 불러왔어요 (새로 시작: Ctrl+N)`); }
+        if (d.pages && d.pages.length) { await loadProject(j); state.dirty = false; count = d.pages.length; }
       }
     } catch (e) { /* 자동 저장본이 깨졌으면 무시 */ }
+    const restored = count ? `이전 작업 ${count}장을 불러왔어요 (새로 시작: Ctrl+N)` : '';
+    if (info.note) toast(info.note + (restored ? ' · ' + restored : ''), 'warn');
+    else if (restored) toast(restored);
   })();
 
   // 테스트/디버그용

@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('api', {
   toggleFullscreen: () => ipcRenderer.send('toggle-fullscreen'),
   setMode: (m) => ipcRenderer.send('set-mode', m),
   onShortcut: (cb) => ipcRenderer.on('shortcut', (_e, id, combo) => cb(id, combo)),
+  onDataDir: (cb) => ipcRenderer.on('data-dir', (_e, info) => cb(info)),
   onBeforeClose: (cb) => ipcRenderer.on('before-close', () => { ipcRenderer.send('close:ack'); cb(); }),
   closeNow: () => ipcRenderer.send('close:now'),
   autosaveWrite: invoke('autosave:write'),

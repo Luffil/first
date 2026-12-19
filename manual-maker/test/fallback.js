@@ -9,8 +9,6 @@ const OUT = process.env.OUT || '/tmp/mm-fallback';
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'data'), { recursive: true });
 fs.mkdirSync(path.join(OUT, 'userData'), { recursive: true });
-// '작업이미지' 자리에 같은 이름의 파일을 두면 폴더를 만들 수 없다 → 저장 폴더 쪽 이미지 저장이 실패하는 상황
-fs.writeFileSync(path.join(OUT, 'data', '작업이미지'), 'x');
 
 const launch = () => electron.launch({ executablePath: require('electron'), args: [ROOT, '--no-sandbox'], env: { ...process.env, MM_TEST_DIR: OUT } });
 const toastText = (win) => win.evaluate(() => document.querySelector('#toast').textContent);
@@ -21,6 +19,11 @@ const toastText = (win) => win.evaluate(() => document.querySelector('#toast').t
   await win.setViewportSize({ width: 1600, height: 960 });
   await win.waitForSelector('#webwrap .tabview.active');
   await win.waitForTimeout(1500);
+
+  assert.equal(await win.evaluate(() => document.querySelector('#dataDir').title), path.join(OUT, 'data'), '처음엔 정상 저장 폴더');
+  // 실행 중에 저장 폴더가 막힌 상황: '작업이미지' 자리에 같은 이름의 파일을 둔다
+  fs.rmSync(path.join(OUT, 'data', '작업이미지'), { recursive: true, force: true });
+  fs.writeFileSync(path.join(OUT, 'data', '작업이미지'), 'x');
 
   // 1) 저장 폴더에는 못 쓰지만 프로그램 폴더에는 쓸 수 있음 → 캡처 성공 + 대신 저장했다고 알림
   await win.evaluate(() => window.__mm.actions.capture());
@@ -58,6 +61,19 @@ const toastText = (win) => win.evaluate(() => document.querySelector('#toast').t
   await win.waitForTimeout(1500);
   assert.ok(fs.existsSync(path.join(OUT, 'data', '작업이미지', `${id2}.png`)), '다시 저장된 이미지');
 
+  // 4) 다음 실행 때 저장 폴더가 막혀 있으면: 쓸 수 있는 다른 곳을 골라 쓰고 알려 준다
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].destroy());
+  await new Promise((r) => setTimeout(r, 800));
+  fs.rmSync(path.join(OUT, 'data', '작업이미지'), { recursive: true, force: true });
+  fs.writeFileSync(path.join(OUT, 'data', '작업이미지'), 'x');
+  fs.rmSync(path.join(OUT, 'userData', '작업이미지'), { recursive: true, force: true });
+  app = await launch();
+  win = await app.firstWindow();
+  await win.waitForSelector('#webwrap .tabview.active');
+  await win.waitForFunction(() => /쓸 수 없어/.test(document.querySelector('#toast').textContent) || !document.querySelector('#toast').hidden, null, { timeout: 8000 });
+  const dd = await win.evaluate(() => document.querySelector('#dataDir').title);
+  assert.equal(dd, path.join(OUT, 'userData'), '쓸 수 있는 다른 폴더로 옮겨 감: ' + dd);
+  assert.match(await toastText(win), /쓸 수 없어/, '알림: ' + await toastText(win));
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].destroy());
   console.log('FALLBACK OK');
   process.exit(0);

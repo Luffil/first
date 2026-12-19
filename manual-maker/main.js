@@ -20,7 +20,10 @@ const IMG_DIRNAME = '작업이미지';
 let dataDir = null, dataNote = '';
 const cfgFile = () => path.join(app.getPath('userData'), 'config.json');
 const readCfg = () => { try { return JSON.parse(fs.readFileSync(cfgFile(), 'utf8')); } catch (e) { return {}; } };
-const defaultDataDir = () => (TEST_DIR ? path.join(TEST_DIR, 'data') : path.join(app.getPath('documents'), '매뉴얼 메이커'));
+// 기본 저장 위치 후보: 문서 → 사용자 폴더 → 프로그램 데이터 폴더. 앞에서부터 실제로 쓸 수 있는 첫 곳을 쓴다.
+// (Windows 보안의 '제어된 폴더 액세스'나 OneDrive 설정 때문에 문서 폴더에 쓰지 못하는 PC 가 있다)
+const defaultDataDirs = () => (TEST_DIR ? [path.join(TEST_DIR, 'data')]
+  : [path.join(app.getPath('documents'), '매뉴얼 메이커'), path.join(app.getPath('home'), '매뉴얼 메이커'), path.join(app.getPath('userData'), '작업')]);
 // 캡처 이미지 폴더: 저장 폴더 안이 기본이고, 거기에 쓸 수 없으면 프로그램 데이터 폴더로 대신 저장한다 (캡처가 실패하지 않도록)
 const imgDirs = () => [path.join(dataDir, IMG_DIRNAME), path.join(app.getPath('userData'), IMG_DIRNAME)];
 const imgDir = () => imgDirs()[0];
@@ -43,24 +46,49 @@ async function readImageFile(id) {
   for (const dir of imgDirs()) { try { return await fsp.readFile(path.join(dir, `${id}.png`)); } catch (e) { /* 다음 폴더 */ } }
   return null;
 }
+/** 폴더에 실제로 파일을 써 보고 지워 본다 ('폴더가 있다 · 읽기 전용이 아니다' 만으로는 보안 프로그램의 쓰기 차단을 알 수 없다) */
 function usable(dir) {
-  try { fs.mkdirSync(dir, { recursive: true }); fs.accessSync(dir, fs.constants.W_OK); return true; } catch (e) { return false; }
+  try {
+    fs.mkdirSync(path.join(dir, IMG_DIRNAME), { recursive: true });
+    const f = path.join(dir, `.쓰기확인-${process.pid}.tmp`);
+    fs.writeFileSync(f, 'ok');
+    const ok = fs.readFileSync(f, 'utf8') === 'ok';
+    fs.unlinkSync(f);
+    return ok;
+  } catch (e) { return false; }
 }
 function isInside(child, parent) {
   const rel = path.relative(path.resolve(parent), path.resolve(child));
   return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
 }
 function initDataDir() {
-  let dir = readCfg().dataDir;
-  if (dir && !usable(dir)) { dataNote = `저장 폴더 "${dir}" 를 사용할 수 없어 기본 폴더로 돌아왔어요`; dir = null; }
-  if (!dir) {
-    dir = defaultDataDir();
-    if (!usable(dir)) { dir = app.getPath('userData'); fs.mkdirSync(dir, { recursive: true }); }
-    // 예전 버전(자동 저장이 프로그램 데이터 폴더에 있던 때)의 작업 이어받기
-    const old = path.join(app.getPath('userData'), 'autosave.json'), neu = path.join(dir, AUTOSAVE);
-    if (fs.existsSync(old) && !fs.existsSync(neu)) { try { fs.copyFileSync(old, neu); } catch (e) { /* 무시 */ } }
+  const cfg = readCfg().dataDir, defaults = defaultDataDirs();
+  const cands = [...(cfg ? [cfg] : []), ...defaults];
+  let dir = cands.find(usable);
+  if (!dir) { dir = app.getPath('userData'); try { fs.mkdirSync(dir, { recursive: true }); } catch (e) { /* 마지막 수단 */ } }
+  if (cfg && dir !== cfg) dataNote = `저장 폴더 "${cfg}" 에 쓸 수 없어 "${dir}" 에 저장해요`;
+  else if (!cfg && dir !== defaults[0]) dataNote = `"${defaults[0]}" 에 쓸 수 없어서(보안 프로그램 등) "${dir}" 에 저장해요. 다른 곳을 쓰려면 폴더 바꾸기 (Ctrl+Shift+D)`;
+  // 이전에 쓰던 위치(또는 예전 버전)의 작업이 있으면 새 위치로 이어받는다
+  const neu = path.join(dir, AUTOSAVE);
+  if (!fs.existsSync(neu)) {
+    for (const from of [...cands.filter((d) => d !== dir), null]) {
+      const src = from ? path.join(from, AUTOSAVE) : path.join(app.getPath('userData'), 'autosave.json');
+      if (!fs.existsSync(src)) continue;
+      try {
+        fs.copyFileSync(src, neu);
+        if (from && fs.existsSync(path.join(from, IMG_DIRNAME))) fs.cpSync(path.join(from, IMG_DIRNAME), path.join(dir, IMG_DIRNAME), { recursive: true, force: false });
+      } catch (e) { /* 이어받기는 최선만 */ }
+      break;
+    }
   }
   dataDir = dir;
+}
+/** 저장 직전에 저장 폴더가 아직 쓸 수 있는지 확인하고, 안 되면 다른 곳으로 옮기고 화면에 알린다 */
+function ensureDataDir() {
+  if (usable(dataDir)) return;
+  const before = dataDir;
+  initDataDir();
+  if (dataDir !== before && win && !win.isDestroyed()) { win.webContents.send('data-dir', { dir: dataDir, note: dataNote }); dataNote = ''; }
 }
 
 // ─────────── 창 · 종료 전 저장 확인 ───────────
@@ -166,12 +194,14 @@ ipcMain.handle('image:gc', async (_e, keep) => {
 
 const autosavePath = () => path.join(dataDir, AUTOSAVE);
 ipcMain.handle('autosave:write', async (_e, json) => {
-  try {   // 임시 파일에 쓴 뒤 바꿔치기 → 쓰는 도중 꺼져도 기존 파일이 깨지지 않는다
+  const attempt = async () => {   // 임시 파일에 쓴 뒤 바꿔치기 → 쓰는 도중 꺼져도 기존 파일이 깨지지 않는다
     fs.mkdirSync(dataDir, { recursive: true });
     const tmp = autosavePath() + '.tmp';
     await fsp.writeFile(tmp, json); await fsp.rename(tmp, autosavePath());
-    return { ok: true };
-  } catch (e) { return { ok: false, error: errText(e) }; }
+  };
+  try { await attempt(); return { ok: true }; } catch (e1) {
+    try { ensureDataDir(); await attempt(); return { ok: true }; } catch (e2) { return { ok: false, error: errText(e2) }; }
+  }
 });
 ipcMain.handle('autosave:read', async () => { try { return await fsp.readFile(autosavePath(), 'utf8'); } catch (e) { return null; } });
 
@@ -186,7 +216,7 @@ ipcMain.handle('data:choose', async () => {
     dir = r.filePaths[0];
   }
   if (!dir) return null;
-  if (!usable(dir)) return { error: '이 폴더에는 파일을 저장할 수 없어요. 다른 폴더를 골라 주세요.' };
+  if (!usable(dir)) return { error: '이 폴더에는 파일을 쓸 수 없어요 (보안 프로그램이 막고 있을 수 있어요). 다른 폴더를 골라 주세요.' };
   let copied = false;
   const from = autosavePath(), to = path.join(dir, AUTOSAVE);
   if (path.resolve(dir) !== path.resolve(dataDir)) {
@@ -206,6 +236,7 @@ const safeName = (s) => String(s || '매뉴얼').replace(/[\\/:*?"<>|]/g, '_').t
 // 저장 대화상자 (테스트에서는 대화상자 없이 TEST_DIR 에 저장)
 async function pickSavePath(title, fileName, filterName, ext) {
   if (TEST_DIR) return path.join(TEST_DIR, fileName);
+  ensureDataDir();
   const r = await dialog.showSaveDialog(win, { title, defaultPath: path.join(dataDir, fileName), filters: [{ name: filterName, extensions: [ext] }] });
   return r.canceled || !r.filePath ? null : r.filePath;
 }
