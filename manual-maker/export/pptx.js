@@ -20,7 +20,7 @@ function addShapes(pptx, s, shapes, N) {
     } else if (sh.t === 'label') {
       s.addText(sh.text || ' ', { shape: T.roundRect, x: IN(sh.x), y: IN(sh.y), w: IN(sh.w), h: IN(sh.h), rectRadius: 0.05,
         fill: { color: 'FFF4B8' }, line: { color: hex(sh.color), width: 1.5 },
-        fontFace: N.face, bold: true, fontSize: Math.max(6, sh.fs * 0.75), color: '111827', valign: 'top', align: 'left', margin: 5, fit: 'none' });
+        ...runOpts(sh.st || N), fontSize: Math.max(6, sh.fs * 0.75), color: hex((sh.st || N).color), valign: 'top', align: 'left', margin: 5, fit: 'none' });
     } else if (sh.t === 'arrow') {
       s.addShape(T.line, { x: IN(Math.min(sh.x1, sh.x2)), y: IN(Math.min(sh.y1, sh.y2)), w: IN(Math.abs(sh.x2 - sh.x1)), h: IN(Math.abs(sh.y2 - sh.y1)),
         flipH: sh.x2 < sh.x1, flipV: sh.y2 < sh.y1, line: { color: hex(sh.color), width: 3, endArrowType: 'triangle' } });
@@ -56,8 +56,9 @@ async function exportPptx(model, file) {
       s.addText(String(n.num), { shape: pptx.ShapeType.ellipse, x: IN(n.badge.x), y: IN(n.badge.y), w: IN(n.badge.d), h: IN(n.badge.d),
         fill: { color: hex(n.color) }, line: { color: 'FFFFFF', width: 1.5 },
         fontFace: FONT, fontSize: 11, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle', margin: 0, fit: 'none' });
+      const tx = n.st || N;
       s.addText(n.text || ' ', { x: IN(n.textRect.x), y: IN(n.textRect.y), w: IN(n.textRect.w), h: IN(n.textRect.h),
-        ...runOpts(N), fontSize: n.fs * 0.75, color: hex(N.color), valign: 'top', align: 'left', margin: 0, fit: 'none', lineSpacingMultiple: 1.05 });
+        ...runOpts(tx), fontSize: n.fs * 0.75, color: hex(tx.color), valign: 'top', align: 'left', margin: 0, fit: 'none', lineSpacingMultiple: 1.05 });
     }
     const f = p.footerRect;
     s.addText(model.title, { x: IN(f.x), y: IN(f.y), w: IN(f.w) / 2, h: IN(f.h), fontFace: FONT, fontSize: 9, color: hex(S.footColor), valign: 'middle', margin: 0 });

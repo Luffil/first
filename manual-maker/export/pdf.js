@@ -12,7 +12,7 @@ function buildHtml(model) {
     const notes = p.notes.map((n) => `
       <div class="note" style="${box(n)}">
         <div class="badge" style="left:${n.badge.x - n.x}px;top:${n.badge.y - n.y}px;background:${n.color}">${esc(n.num)}</div>
-        <div class="ntext" style="left:${n.textRect.x - n.x}px;top:${n.textRect.y - n.y}px;width:${n.textRect.w}px;height:${n.textRect.h}px;font-size:${n.fs}px">${esc(n.text)}</div>
+        <div class="ntext" style="left:${n.textRect.x - n.x}px;top:${n.textRect.y - n.y}px;width:${n.textRect.w}px;height:${n.textRect.h}px;font-size:${n.fs}px${n.st ? `;font-family:${n.st.css};font-weight:${n.st.bold ? 700 : 400};font-style:${n.st.italic ? 'italic' : 'normal'};text-decoration:${cssDeco(n.st)};color:${n.st.color}` : ''}">${esc(n.text)}</div>
       </div>`).join('');
     return `<section class="sheet">
       ${S.bgImage ? `<img class="bgimg" style="left:0;top:0;width:100%;height:100%" src="${S.bgImage}">` : ''}

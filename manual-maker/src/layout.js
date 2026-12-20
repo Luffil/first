@@ -70,8 +70,10 @@
     return { x: clamp(box.x, r + 1, imgW - r - 1), y: clamp(box.y, r + 1, imgH - r - 1) };
   }
 
-  const cardHeight = (text, fs, textW, measure) =>
-    (!text || !text.trim()) ? MIN_CARD : Math.max(MIN_CARD, Math.ceil(measure(text, fs, textW)) + TEXT_PAD_Y);
+  const cardHeight = (text, fs, textW, measure, ts) =>
+    (!text || !text.trim()) ? MIN_CARD : Math.max(MIN_CARD, Math.ceil(measure(text, fs, textW, ts)) + TEXT_PAD_Y);
+  const FS_OVERRIDE_MIN = 8, FS_OVERRIDE_MAX = 48;
+  const ownFs = (b) => (b && Number.isFinite(b.fs) ? clamp(Math.round(b.fs), FS_OVERRIDE_MIN, FS_OVERRIDE_MAX) : 0);
 
   /**
    * opts.minSlots : 편집 중에는 설명칸 자리를 미리 1칸 잡아 두어, 첫 칸을 그릴 때 그림 크기가 튀지 않게 한다
@@ -87,7 +89,7 @@
     const measure = opts.measure || estimateHeight;
     const maxFs = opts.noteMax || NOTE_DEFAULT, minFs = Math.min(11, maxFs);
     // 설명칸 목록: 번호 있는 칸(번호순) 다음에, 번호와 상관없는 메모(page.memos)가 이어진다
-    const boxes = [...sortedBoxes(page), ...(page.memos || []).map((m) => ({ id: m.id, num: null, memo: true, text: m.text, color: m.color || MEMO_COLOR }))];
+    const boxes = [...sortedBoxes(page), ...(page.memos || []).map((m) => ({ id: m.id, num: null, memo: true, text: m.text, color: m.color || MEMO_COLOR, fs: m.fs, ts: m.ts }))];
     const n = Math.max(boxes.length, opts.minSlots || 0);
     const mode = page.layout || 'below';
     const below = mode === 'below';
@@ -100,8 +102,9 @@
     const target = below && n && page.noteH ? clamp(page.noteH, rowCount * MIN_CARD + (rowCount - 1) * GAP, Math.round(C.h * 0.7)) : 0;
     const budget = below ? (target || Math.round(C.h * 0.6)) : C.h;     // 설명칸이 차지할 수 있는 최대 높이
 
+    const own = boxes.map(ownFs);          // 칸마다 따로 정한 글씨 크기(없으면 0)
     const plan = (fs, textW) => {
-      const hs = texts.map((t) => cardHeight(t, fs, textW, measure));
+      const hs = texts.map((t, i) => cardHeight(t, own[i] || fs, textW, measure, boxes[i] && boxes[i].ts));
       if (below) {
         const rows = [];
         hs.forEach((h, i) => { const r = Math.floor(i / cols); rows[r] = Math.max(rows[r] || 0, h); });
@@ -169,7 +172,7 @@
         id: b.id, num: b.num, memo: !!b.memo, text: b.text || '', color: b.color || COLORS[0],
         x: r.x, y: r.y, w: r.w, h: r.h,
         badge: { x: r.x + 10, y: r.y + 10, d: BADGE_D },
-        textRect: { x: r.x + 50, y: r.y + 6, w: r.w - 58, h: r.h - TEXT_PAD_Y }, fs,
+        textRect: { x: r.x + 50, y: r.y + 6, w: r.w - 58, h: r.h - TEXT_PAD_Y }, fs: own[i] || fs, ts: b.ts,
       };
     });
     return { W, H, title: TITLE, footer: FOOTER, fig, img, notes, fs, divider, cols, noteW, autoW, notesH: n ? p.total : 0 };
@@ -198,6 +201,6 @@
     TITLE_DEFAULT, TITLE_MIN, TITLE_MAX, NOTE_DEFAULT, NOTE_MIN, NOTE_MAX,
     NOTE_W_MIN, NOTE_W_MAX, NOTE_W_STEP, COLS_MAX,
     W, H, BADGE_D, COLORS, MEMO_COLOR, FONT, FONTS, fontOf, TEXT_COLORS, defaultTextStyle,
-    layoutPage, badgeCenter, sortedBoxes, textColors, watermarkRect,
+    layoutPage, FS_OVERRIDE_MIN, FS_OVERRIDE_MAX, badgeCenter, sortedBoxes, textColors, watermarkRect,
   };
 });

@@ -316,6 +316,27 @@
 
   /* ───────────────────────── 글씨 모양 ───────────────────────── */
   const textStyleKey = (target) => (target === 'title' ? 'titleStyle' : 'noteStyle');
+  /* 칸 하나만 따로 꾸미는 글씨 모양(ts): 설명칸 · 참고 칸 · 글상자마다 글꼴 · 굵기 · 기울임 · 밑줄 · 취소선 · 색 · 크기(fs)를 따로 가진다.
+     ts 에는 바꾼 값만 들어 있고, 나머지는 설명 전체 모양(글상자는 기본 굵게·검정)을 따른다 */
+  function cleanTs(t) {
+    if (!t || typeof t !== 'object') return null;
+    const o = {};
+    if (L.FONTS.some((f) => f.id === t.font)) o.font = t.font;
+    ['bold', 'italic', 'underline', 'strike'].forEach((k) => { if (typeof t[k] === 'boolean') o[k] = t[k]; });
+    if (typeof t.color === 'string' && /^#[0-9a-f]{6}$/i.test(t.color)) o.color = t.color.toUpperCase();
+    return Object.keys(o).length ? o : null;
+  }
+  const noteEff = (o) => { const n = st().noteStyle; return { ...n, color: n.color || '#111827', ...cleanTs(o && o.ts) }; };
+  const labelEff = (o) => ({ font: st().noteStyle.font, bold: true, italic: false, underline: false, strike: false, color: '#111827', ...cleanTs(o && o.ts) });
+  /** 글씨 모양을 입력칸에 입히기 (eff 가 없으면 설명 전체 모양(CSS 변수)을 따르도록 비운다) */
+  function applyTs(ta, eff) {
+    const key = eff ? JSON.stringify(eff) : '';
+    if (ta._ts === key) return;               // 그대로면 건드리지 않는다 (글자를 칠 때마다 불리는 길)
+    ta._ts = key;
+    const s = ta.style;
+    if (!eff) { s.fontFamily = s.fontWeight = s.fontStyle = s.textDecoration = s.color = ''; return; }
+    s.fontFamily = L.fontOf(eff.font).css; s.fontWeight = eff.bold ? 700 : 400; s.fontStyle = eff.italic ? 'italic' : 'normal'; s.textDecoration = deco(eff); s.color = eff.color;
+  }
   const deco = (s) => [s.underline && 'underline', s.strike && 'line-through'].filter(Boolean).join(' ') || 'none';
   /** 제목/설명 글씨 모양을 시트(CSS 변수)에 반영 */
   function applyTextVars() {
@@ -330,26 +351,71 @@
     L.FONTS.forEach((f) => { const o = el('option', '', { value: f.id, textContent: f.label }); o.style.fontFamily = f.css; sel.appendChild(o); });
     sel.addEventListener('change', () => fmtSet({ font: sel.value }));
   }
+  /** 글씨 모양 막대가 지금 바꾸는 것: 제목 전체 / 설명 전체 / 선택한 칸 하나 */
+  const FMT_ACT = { title: 'fmtTitle', note: 'fmtNote', item: 'fmtItem' };
+  const FMT_WHO = { box: '설명칸', memo: '참고 칸', label: '글상자' };
+  function fmtItem() {
+    const si = state.cur && selItem();
+    return si && FMT_WHO[si.kind] ? si : null;
+  }
+  function fmtCur() {
+    if (state.fmtTarget === 'item') {
+      const si = fmtItem();
+      if (si) {
+        const o = si.o;
+        if (si.kind === 'label') return { si, style: labelEff(o), size: Math.round(o.fs * state.lo.img.scale), who: FMT_WHO.label };
+        const ln = state.lo.notes.find((n) => n.id === o.id);
+        return { si, style: noteEff(o), size: ln ? ln.fs : st().noteMax, who: (si.kind === 'box' ? o.num + '번 ' : '') + FMT_WHO[si.kind] };
+      }
+    }
+    const t = state.fmtTarget === 'title' ? 'title' : 'note';
+    return { style: st()[textStyleKey(t)], size: t === 'title' ? st().titleSize : st().noteMax, who: t === 'title' ? '제목 전체' : '설명 전체' };
+  }
   function updateFmtBar() {
-    const s = st()[textStyleKey(state.fmtTarget)];
-    $$('[data-act="fmtTitle"], [data-act="fmtNote"]').forEach((b) => b.classList.toggle('on', b.dataset.act === (state.fmtTarget === 'title' ? 'fmtTitle' : 'fmtNote')));
+    if (state.fmtTarget === 'item' && !fmtItem()) state.fmtTarget = 'note';
+    const c = fmtCur(), s = c.style;
+    $$('[data-act="fmtTitle"], [data-act="fmtNote"], [data-act="fmtItem"]').forEach((b) => b.classList.toggle('on', b.dataset.act === FMT_ACT[state.fmtTarget]));
+    $('#fmtWho').textContent = c.who;
     $('#fmtFontSel').value = s.font;
-    $('#fmtSize').textContent = state.fmtTarget === 'title' ? st().titleSize : st().noteMax;
-    [['fmtBold', 'bold'], ['fmtItalic', 'italic'], ['fmtUnderline', 'underline'], ['fmtStrike', 'strike']].forEach(([a, k]) => $(`[data-act="${a}"]`).classList.toggle('on', s[k]));
+    $('#fmtSize').textContent = c.size;
+    [['fmtBold', 'bold'], ['fmtItalic', 'italic'], ['fmtUnderline', 'underline'], ['fmtStrike', 'strike']].forEach(([a, k]) => $(`[data-act="${a}"]`).classList.toggle('on', !!s[k]));
     $('#fmtColorSw').style.background = s.color || '';
   }
+  /** 선택한 칸 하나의 글씨 모양/크기를 바꾼다 (patch: ts 값들, size: 화면 기준 글씨 크기) */
+  function fmtItemSet(si, patch, size) {
+    const o = si.o;
+    if (patch) o.ts = { ...(o.ts || {}), ...patch };
+    if (size != null) {
+      if (si.kind === 'label') o.fs = clamp(size, 8, 90) / state.lo.img.scale;
+      else o.fs = clamp(size, L.FS_OVERRIDE_MIN, L.FS_OVERRIDE_MAX);
+    }
+    if (si.kind === 'label') {
+      const d = $(`.label[data-id="${o.id}"]`, sheet);
+      const need = labelNeedH(o, 1 / state.lo.img.scale);
+      if (need > o.h) o.h = need;
+      if (d) placeLabel(d, o);
+    } else applyLayout();
+    pushHist(); updateFmtBar();
+  }
   function fmtSet(patch) {
+    const c = fmtCur();
+    if (c.si) { fmtItemSet(c.si, patch); return; }
     Object.assign(st()[textStyleKey(state.fmtTarget)], patch);
     settingsChanged();
   }
-  const setFmtTarget = (t) => { if (state.fmtTarget !== t) { state.fmtTarget = t; updateFmtBar(); } };
+  function setFmtTarget(t) {
+    if (t === 'item' && !fmtItem()) { toast('먼저 글상자 · 참고 칸 · 설명칸을 눌러 선택하세요', 'warn'); return; }
+    if (state.fmtTarget !== t) state.fmtTarget = t;
+    updateFmtBar();
+  }
 
   /* 설명칸 높이는 실제 글꼴로 재서 정한다 (편집 화면 · PDF · PPT · HWPX 가 같은 크기) */
   const measureEl = $('#measure'), measureCache = new Map();
-  function domMeasure(text, fs, w) {
-    const n = st().noteStyle, key = `${n.font}|${n.bold}|${n.italic}|${fs}|${Math.round(w)}|${text}`;
+  function domMeasure(text, fs, w, ts) {
+    const g = st().noteStyle, key = `${(ts && ts.font) || g.font}|${ts && ts.bold !== undefined ? ts.bold : g.bold}|${ts && ts.italic !== undefined ? ts.italic : g.italic}|${fs}|${Math.round(w)}|${text}`;
     let h = measureCache.get(key);
     if (h === undefined) {
+      const n = noteEff({ ts });
       // PowerPoint · 한글은 줄바꿈이 브라우저와 조금 달라서, 글줄 폭을 4% 좁게 잡아 칸에 여유를 둔다
       measureEl.style.cssText = `width:${w * 0.96}px;font-size:${fs}px;font-family:${L.fontOf(n.font).css};font-weight:${n.bold ? 700 : 400};font-style:${n.italic ? 'italic' : 'normal'}`;
       measureEl.textContent = text.endsWith('\n') ? text + '\u200b' : text;
@@ -366,7 +432,8 @@
   const SVGNS = 'http://www.w3.org/2000/svg';
   let lblCtx = null;
   const LBL_PADX = 8, LBL_PADY = 6, LBL_LH = 1.3;      // 화면 px (테두리 2 + 안쪽 여백) · 줄 간격
-  const labelFont = (it) => `700 ${it.fs}px ${L.fontOf(st().noteStyle.font).css}`;
+  const labelFont = (it, e = labelEff(it)) => `${e.italic ? 'italic ' : ''}${e.bold ? 700 : 400} ${it.fs}px ${L.fontOf(e.font).css}`;
+  const labelDefaultFs = (scale) => Math.max(6, Math.round(20 / scale));       // 새 글상자 글씨 크기 (화면 20px)
   /** 글을 칸 너비에 맞춰 줄로 나눈다 (아무 데서나 줄바꿈 — 화면 입력칸과 같은 규칙이라 내보낸 그림도 똑같이 나뉜다) */
   function wrapLines(text, font, maxW) {
     lblCtx = lblCtx || document.createElement('canvas').getContext('2d');
@@ -390,8 +457,16 @@
     g.beginPath(); g.roundRect(it.x, it.y, it.w, it.h, 6 * u); g.fillStyle = '#FFF4B8'; g.fill();
     g.lineWidth = 2 * u; g.strokeStyle = it.color; g.stroke();
     g.beginPath(); g.rect(it.x, it.y, it.w, it.h); g.clip();
-    g.font = labelFont(it); g.fillStyle = '#111827'; g.textBaseline = 'middle'; g.textAlign = 'left';
-    wrapLines(it.text, g.font, it.w - 2 * LBL_PADX * u).forEach((ln, i) => g.fillText(ln, it.x + LBL_PADX * u, it.y + LBL_PADY * u + (i + 0.5) * it.fs * LBL_LH));
+    const e = labelEff(it);
+    g.font = labelFont(it, e); g.fillStyle = e.color; g.strokeStyle = e.color; g.lineWidth = Math.max(1, it.fs / 14); g.textBaseline = 'middle'; g.textAlign = 'left';
+    wrapLines(it.text, g.font, it.w - 2 * LBL_PADX * u).forEach((ln, i) => {
+      const x = it.x + LBL_PADX * u, y = it.y + LBL_PADY * u + (i + 0.5) * it.fs * LBL_LH;
+      g.fillText(ln, x, y);
+      if (!ln || !(e.underline || e.strike)) return;
+      const lw = g.measureText(ln).width;
+      if (e.underline) { g.beginPath(); g.moveTo(x, y + it.fs * 0.45); g.lineTo(x + lw, y + it.fs * 0.45); g.stroke(); }
+      if (e.strike) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + lw, y); g.stroke(); }
+    });
     g.restore();
   }
   /** 화살표의 몸통 선과 머리(삼각형) 좌표. u = 이미지 px / 화면 px */
@@ -414,7 +489,9 @@
     const boxes = L.sortedBoxes(page);
     boxes.forEach((b) => out.push({ t: 'box', x: X(b.x) - 1.5, y: Y(b.y) - 1.5, w: b.w * s + 3, h: b.h * s + 3, color: b.color || L.COLORS[0] }));
     (page.items || []).forEach((it) => {
-      if (it.type === 'label') out.push({ t: 'label', x: X(it.x), y: Y(it.y), w: it.w * s, h: it.h * s, text: it.text, fs: it.fs * s, color: it.color });
+      if (it.type === 'label') {
+        out.push({ t: 'label', x: X(it.x), y: Y(it.y), w: it.w * s, h: it.h * s, text: it.text, fs: it.fs * s, color: it.color, st: textOut(labelEff(it)) });
+      }
       else if (it.type === 'arrow') out.push({ t: 'arrow', x1: X(it.x1), y1: Y(it.y1), x2: X(it.x2), y2: Y(it.y2), color: it.color });
     });
     boxes.forEach((b) => { const c = L.badgeCenter(b, page.imgW, page.imgH, 14 / s); out.push({ t: 'badge', x: X(c.x) - 14, y: Y(c.y) - 14, d: 28, num: b.num, color: b.color || L.COLORS[0] }); });
@@ -852,7 +929,8 @@
       px(d, n);
       const ta = $('.ntext', d);
       px(ta, { x: 50, y: 6, w: n.textRect.w, h: n.textRect.h });
-      ta.style.fontSize = lo.fs + 'px';
+      ta.style.fontSize = n.fs + 'px';
+      applyTs(ta, n.ts ? noteEff(n) : null);
     });
     const dv = refs.divider;
     dv.style.display = lo.divider ? 'block' : 'none';
@@ -915,7 +993,7 @@
       num.addEventListener('change', () => changeNumber(b.id, parseInt(num.value, 10)));
     }
     const ta = el('textarea', 'ntext', { value: b.text || '', placeholder: b.memo ? '번호와 상관없이 덧붙일 설명을 입력하세요' : '이 칸에 대한 설명을 입력하세요', spellcheck: false });
-    ta.addEventListener('focus', () => { selectBox(b.id, { quiet: true }); setFmtTarget('note'); });
+    ta.addEventListener('focus', () => { selectBox(b.id, { quiet: true }); setFmtTarget(b.memo ? 'item' : 'note'); });
     ta.addEventListener('input', () => {
       autoSymbols(ta);
       const o = (b.memo ? state.cur.memos : state.cur.boxes).find((x) => x.id === b.id);
@@ -935,7 +1013,7 @@
   function buildLabel(it) {
     const d = el('div', 'label'); d.dataset.id = it.id;
     const ta = el('textarea', '', { value: it.text || '', placeholder: '글을 쓰세요', spellcheck: false });
-    ta.addEventListener('focus', () => { selectBox(it.id, { quiet: true }); setFmtTarget('note'); });
+    ta.addEventListener('focus', () => { selectBox(it.id, { quiet: true }); setFmtTarget('item'); });
     ta.addEventListener('input', () => {
       autoSymbols(ta);
       const o = state.cur.items.find((x) => x.id === it.id);
@@ -951,7 +1029,9 @@
     const s = state.lo.img.scale;
     d.style.setProperty('--c', it.color);
     d.style.left = it.x * s + 'px'; d.style.top = it.y * s + 'px'; d.style.width = it.w * s + 'px'; d.style.height = it.h * s + 'px';
-    $('textarea', d).style.fontSize = it.fs * s + 'px';
+    const ta = $('textarea', d);
+    ta.style.fontSize = it.fs * s + 'px';
+    applyTs(ta, labelEff(it));
   }
   /** 화살표 그리기 (이미지 좌표계 SVG) — 선택하면 양 끝에 잡을 수 있는 점이 생긴다 */
   function updateArrows() {
@@ -998,6 +1078,7 @@
       if (on) ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].forEach((dir) => { const h = el('div', 'handle'); h.dataset.d = dir; d.appendChild(h); });
     });
     $$('.note', sheet).forEach((d) => d.classList.toggle('sel', d.dataset.id === state.selBox));
+    if (state.fmtTarget === 'item') updateFmtBar();
     updateArrows();
     updatePanel();
   }
@@ -1142,7 +1223,7 @@
         d.el.remove();
         let r = rectOf(d.start, d.cur, p);
         if (r.w * s < 30 || r.h * s < 20) r = { x: clamp(d.start.x, 0, Math.max(0, p.imgW - 240 / s)), y: clamp(d.start.y, 0, Math.max(0, p.imgH - 70 / s)), w: Math.min(240 / s, p.imgW), h: Math.min(70 / s, p.imgH) };   // 클릭만 해도 기본 크기
-        const it = { id: uid(), type: 'label', x: r.x, y: r.y, w: r.w, h: r.h, text: '', fs: Math.max(6, Math.round(20 / s)), color: '#F59E0B' };
+        const it = { id: uid(), type: 'label', x: r.x, y: r.y, w: r.w, h: r.h, text: '', fs: labelDefaultFs(s), color: '#F59E0B' };
         p.items.push(it); state.tool = 'box'; state.selBox = it.id;
         pushHist(); renderSheet({ focusLabel: it.id });
       } else if (d.type === 'draw-arrow') {
@@ -1319,7 +1400,7 @@
         titleRect: lo.title, footerRect: lo.footer,
         notes: lo.notes.map((n) => {
           const label = n.memo ? '※' : n.num;
-          return { num: label, memo: n.memo, text: n.text, color: n.color, x: n.x, y: n.y, w: n.w, h: n.h, badge: n.badge, textRect: n.textRect, fs: n.fs, badgeImage: needBadge ? badgePng(label, n.color) : undefined };
+          return { num: label, memo: n.memo, text: n.text, color: n.color, x: n.x, y: n.y, w: n.w, h: n.h, badge: n.badge, textRect: n.textRect, fs: n.fs, st: n.ts ? textOut(noteEff(n)) : undefined, badgeImage: needBadge ? badgePng(label, n.color) : undefined };
         }),
       });
     }
@@ -1494,7 +1575,7 @@
       '<li>설명칸 왼쪽의 동그란 <b>번호</b>를 눌러 숫자를 고치면 다른 칸과 번호가 서로 바뀌어요.</li>' +
       '<li>설명이 짧거나 글씨를 줄이면 설명칸이 <b>자동으로 작아지고</b> 캡처 그림이 더 크게 보여요. 설명칸과 그림 사이의 <b>손잡이를 끌어</b> 자유롭게 줄이고 늘릴 수 있어요 (더블클릭: 자동으로 되돌리기).</li>' +
       '<li>제목·설명 칸을 누르면 위쪽에 <b>글씨 모양 막대</b>(글꼴·크기·굵게·기울임·밑줄·취소선·색)가 나와요.</li>' +
-      '<li><b>글상자 · 화살표 · 번호 없는 메모</b>: 오른쪽 그리기 도구(Alt+7 / Alt+8 / Alt+9)로 화면 안에 "여기서 스크롤 ↓" 같은 설명을 넣어요. <b>기호 ▾</b>(Alt+Y)로 → ✔ ① 등을 넣을 수 있고 <b>-&gt;</b> 는 → 로 바뀌어요.</li>' +
+      '<li><b>글상자 · 화살표 · 번호 없는 메모</b>: 오른쪽 그리기 도구(Alt+7 / Alt+8 / Alt+9)로 화면 안에 "여기서 스크롤 ↓" 같은 설명을 넣어요. <b>기호 ▾</b>(Alt+Y)로 → ✔ ① 등을 넣을 수 있고 <b>-&gt;</b> 는 → 로 바뀌어요. 글상자·참고 칸을 누르면 위쪽 <b>글씨 모양 막대</b>로 그 칸의 글꼴·크기·굵기·밑줄·색을 따로 바꿀 수 있어요 (설명칸은 <b>이 칸만</b>, Alt+0).</li>' +
       '<li>위쪽에 쌓인 페이지를 <b>한 번 클릭</b>하면 <b>보기만</b> 돼요 (← → 로 넘겨 보기). <b>더블클릭</b>이나 <b>Enter</b> 로 수정하고, 카드를 <b>끌어서 순서 바꾸기</b>, <b>✕</b> 로 삭제, 카드 아래쪽 <b>손잡이</b>로 카드 크기 조절 (Ctrl+마우스 휠도 가능).</li>' +
       '<li><b>배경 · 워터마크</b>(Ctrl+Shift+B)에서 로고·글씨 크기와 진하기를 숫자로 입력하고, 미리보기나 편집 화면에서 <b>끌어서</b> 위치를 정해요.</li>' +
       '<li>위쪽 <b>탭</b>으로 은행·엑셀 등 여러 화면을 오가며 캡처할 수 있어요. 탭을 더블클릭하면 이름을 바꿀 수 있어요.</li>' +
@@ -1558,8 +1639,8 @@
     settingsChanged();
     toast(`${label} ${v}`);
   }
-  const fmtBump = (dir) => (state.fmtTarget === 'title' ? bump('titleSize', dir * 2, L.TITLE_MIN, L.TITLE_MAX, '제목 글씨') : bump('noteMax', dir, L.NOTE_MIN, L.NOTE_MAX, '설명 글씨 최대'));
-  const fmtToggle = (key) => fmtSet({ [key]: !st()[textStyleKey(state.fmtTarget)][key] });
+  const fmtBump = (dir) => { const c = fmtCur(); return c.si ? fmtItemSet(c.si, null, c.size + dir) : state.fmtTarget === 'title' ? bump('titleSize', dir * 2, L.TITLE_MIN, L.TITLE_MAX, '제목 글씨') : bump('noteMax', dir, L.NOTE_MIN, L.NOTE_MAX, '설명 글씨 최대'); };
+  const fmtToggle = (key) => fmtSet({ [key]: !fmtCur().style[key] });
 
   const actions = {
     /* 웹페이지 · 탭 · 즐겨찾기 */
@@ -1657,14 +1738,23 @@
     /* 글씨 모양 (편집 중, 제목/설명 중 지금 대상) */
     fmtTitle: () => setFmtTarget('title'),
     fmtNote: () => setFmtTarget('note'),
-    fmtFont: () => fmtSet({ font: cycle(L.FONTS.map((f) => f.id), st()[textStyleKey(state.fmtTarget)].font) }),
+    fmtItem: () => setFmtTarget('item'),
+    fmtReset: () => {
+      const si = fmtItem();
+      if (!si) { toast('되돌릴 글상자 · 참고 칸 · 설명칸을 먼저 선택하세요', 'warn'); return; }
+      delete si.o.ts;
+      if (si.kind === 'label') si.o.fs = labelDefaultFs(state.lo.img.scale); else delete si.o.fs;
+      fmtItemSet(si, null);
+      toast('이 칸의 글씨를 기본 모양으로 되돌렸어요');
+    },
+    fmtFont: () => fmtSet({ font: cycle(L.FONTS.map((f) => f.id), fmtCur().style.font) }),
     fmtSmaller: () => fmtBump(-1),
     fmtBigger: () => fmtBump(1),
     fmtBold: () => fmtToggle('bold'),
     fmtItalic: () => fmtToggle('italic'),
     fmtUnderline: () => fmtToggle('underline'),
     fmtStrike: () => fmtToggle('strike'),
-    fmtColor: () => fmtSet({ color: cycle(L.TEXT_COLORS, st()[textStyleKey(state.fmtTarget)].color) }),
+    fmtColor: () => fmtSet({ color: cycle(L.TEXT_COLORS, fmtCur().style.color) }),
     /* 제목 · 글씨 · 배경 */
     toggleTitleReuse: () => toggle('reuseTitle', 'mm.reuseTitle', '이전 제목 이어쓰기'),
     toggleTitleNum: () => toggle('autoNum', 'mm.autoNum', '제목 뒤 (번호) 자동 올리기'),

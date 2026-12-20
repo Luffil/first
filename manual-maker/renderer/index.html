@@ -66,10 +66,12 @@
 
   <!-- 편집 중 글씨 모양 막대: 제목/설명 칸에 들어가면 그 칸의 글씨 모양을 바꿔요 -->
   <div id="fmtbar">
-    <span class="fm-h">✏️ 글씨 모양</span>
+    <span class="fm-h">✏️ 글씨 모양 <small id="fmtWho"></small></span>
     <div class="fm-grp">
       <button class="tbtn mini" data-act="fmtTitle"><span>제목</span><kbd data-keys="fmtTitle"></kbd></button>
-      <button class="tbtn mini" data-act="fmtNote"><span>설명</span><kbd data-keys="fmtNote"></kbd></button>
+      <button class="tbtn mini" data-act="fmtNote"><span>설명 전체</span><kbd data-keys="fmtNote"></kbd></button>
+      <button class="tbtn mini" data-act="fmtItem" title="지금 선택한 글상자 · 참고 칸 · 설명칸 하나만 따로 꾸밉니다"><span>이 칸만</span><kbd data-keys="fmtItem"></kbd></button>
+      <button class="tbtn mini" data-act="fmtReset" title="이 칸의 글씨를 기본 모양으로"><span>↺</span><kbd data-keys="fmtReset"></kbd></button>
     </div>
     <div class="fm-grp">
       <select id="fmtFontSel" title="글꼴"></select><kbd data-keys="fmtFont"></kbd>
@@ -89,7 +91,7 @@
     <div class="fm-grp">
       <button class="tbtn mini" data-act="fmtSymbols" title="화살표 · 별 · 체크 등 기호를 커서 자리에 넣어요"><span>기호 ▾</span><kbd data-keys="fmtSymbols"></kbd></button>
     </div>
-    <span class="fm-tip">제목·설명 칸을 누르면 그 칸의 글씨 모양이 바뀌어요 (매뉴얼 전체에 적용)</span>
+    <span class="fm-tip">제목·설명 전체는 매뉴얼 전체에, 글상자·참고 칸은 그 칸 하나만 바뀌어요 (설명칸 하나만 바꾸려면 「이 칸만」)</span>
   </div>
 
   <div id="symMenu" hidden></div>
@@ -118,7 +120,7 @@
         <button class="btn" data-act="toolLabel"><span class="lbl">💬 글상자</span><span class="keys" data-keys="toolLabel"></span></button>
         <button class="btn" data-act="toolArrow"><span class="lbl">➜ 화살표</span><span class="keys" data-keys="toolArrow"></span></button>
       </div>
-      <button class="btn" data-act="addMemo"><span class="ico">※</span><span class="lbl">번호 없는 설명 추가</span><span class="keys" data-keys="addMemo"></span></button>
+      <button class="btn" data-act="addMemo"><span class="ico">※</span><span class="lbl">참고 설명 칸 추가 (번호 없음)</span><span class="keys" data-keys="addMemo"></span></button>
       <h3>설명칸 위치 · 크기 <small id="noteStatus"></small></h3>
       <div class="seg">
         <button class="btn" data-act="layoutBelow"><span class="lbl">⬇ 아래</span><span class="keys" data-keys="layoutBelow"></span></button>

@@ -103,7 +103,8 @@ function exportHwpx(model, file) {
     if (p.title) objs += box(p.titleRect, H.BF_NONE, { l: 0, r: 0, t: 0, b: 0, v: 'CENTER' }, paras(p.title, H.charPr(model.titleSize || 26, T.color, T.bold, T), H.PARA_LEFT));
     objs += pic(p.image, p.img);
     for (const n of p.notes) {
-      objs += box(n, H.BF_CARD, { l: n.textRect.x - n.x, r: 8, t: n.textRect.y - n.y, b: 6 }, paras(n.text, H.charPr(n.fs, N.color, N.bold, N), H.PARA_LEFT));
+      const tx = n.st || N;
+      objs += box(n, H.BF_CARD, { l: n.textRect.x - n.x, r: 8, t: n.textRect.y - n.y, b: 6 }, paras(n.text, H.charPr(n.fs, tx.color, tx.bold, tx), H.PARA_LEFT));
       objs += pic(n.badgeImage, { x: n.badge.x, y: n.badge.y, w: n.badge.d, h: n.badge.d });
     }
     const f = p.footerRect, half = { x: f.x, y: f.y, w: f.w / 2, h: f.h }, half2 = { x: f.x + f.w / 2, y: f.y, w: f.w / 2, h: f.h };

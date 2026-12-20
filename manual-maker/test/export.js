@@ -28,12 +28,14 @@ const model = {
     shapes: [
       { t: 'frame', x: 32, y: 74, w: 600, h: 300 },
       { t: 'box', x: 60, y: 100, w: 200, h: 80, color: '#E5322D' },
-      { t: 'label', x: 300, y: 120, w: 220, h: 60, text: '맨 아래로 스크롤 ↓', fs: 18, color: '#F59E0B' },
+      { t: 'label', x: 300, y: 120, w: 220, h: 60, text: '맨 아래로 스크롤 ↓', fs: 18, color: '#F59E0B', st: { css: "'Batang',serif", face: '궁서', bold: false, italic: true, underline: true, strike: false, color: '#16A34A' } },
       { t: 'arrow', x1: 520, y1: 300, x2: 400, y2: 200, color: '#2563EB' },
       { t: 'badge', x: 46, y: 86, d: 28, num: 1, color: '#E5322D' },
     ],
     titleRect: { x: 32, y: 18, w: 1216, h: 46 }, footerRect: { x: 32, y: 692, w: 1216, h: 20 },
-    notes: [{ num: 1, text: '설명입니다', color: '#E5322D', x: 32, y: 560, w: 380, h: 80, badge: { x: 42, y: 570, d: 30 }, textRect: { x: 82, y: 566, w: 322, h: 68 }, fs: 18, badgeImage: PNG }],
+    notes: [{ num: 1, text: '설명입니다', color: '#E5322D', x: 32, y: 560, w: 380, h: 80, badge: { x: 42, y: 570, d: 30 }, textRect: { x: 82, y: 566, w: 322, h: 68 }, fs: 18, badgeImage: PNG },
+      { num: '※', memo: true, text: '참고용 메모', color: '#6B7280', x: 420, y: 560, w: 380, h: 80, badge: { x: 430, y: 570, d: 30 }, textRect: { x: 470, y: 566, w: 322, h: 68 }, fs: 24, badgeImage: PNG,
+        st: { css: "'Dotum','돋움',sans-serif", face: '돋움', bold: true, italic: false, underline: true, strike: false, color: '#7C3AED' } }],
   }],
 };
 
@@ -43,6 +45,8 @@ const model = {
   // PDF (HTML)
   const html = buildHtml(model);
   for (const re of [/font-family: 'Batang'/, /font-style: italic/, /text-decoration: underline/, /color: #DC2626/, /font-family: 'Gulim'/, /text-decoration: line-through/, /color: #2563EB/, /background: #FBF7EC/, /class="bgimg"/]) assert.match(html, re, 'PDF HTML: ' + re);
+
+  assert.match(html, /font-size:24px;font-family:'Dotum'[^"]*font-weight:700[^"]*text-decoration:underline;color:#7C3AED/, 'PDF: 참고 칸 따로 꾸민 글씨');
 
   // PPTX
   const pptx = path.join(dir, 't.pptx');
@@ -56,6 +60,10 @@ const model = {
   assert.match(slide, /strike="sngStrike"/, 'PPT: 취소선');
   assert.match(slide, /DC2626/, 'PPT: 제목 색');
   // PPT 에서 하나씩 고칠 수 있는 도형 / 워터마크 (그림이 아니라 진짜 도형 · 글상자)
+  assert.match(slide, /typeface="돋움"/, 'PPT: 참고 칸 글꼴');
+  assert.match(slide, /7C3AED/, 'PPT: 참고 칸 글씨 색');
+  assert.match(slide, /typeface="궁서"/, 'PPT: 글상자 글꼴');
+  assert.match(slide, /16A34A/, 'PPT: 글상자 글씨 색');
   assert.match(slide, /prst="rect"/, 'PPT: 네모칸은 도형');
   assert.match(slide, /prst="line"/, 'PPT: 화살표는 선 도형');
   assert.match(slide, /<a:tailEnd type="triangle"/, 'PPT: 화살표 머리');
@@ -75,7 +83,8 @@ const model = {
   const hpf = await hx.file('Contents/content.hpf').async('string');
   assert.equal((header.match(/face="바탕"/g) || []).length, 7, 'HWPX: 바탕 글꼴이 7개 언어에 모두 등록');
   assert.equal((header.match(/face="굴림"/g) || []).length, 7, 'HWPX: 굴림 글꼴 등록');
-  assert.match(header, /<hh:fontface lang="HANGUL" fontCnt="5">/, 'HWPX: 글꼴 개수 갱신');
+  assert.equal((header.match(/face="돋움"/g) || []).length, 7, 'HWPX: 참고 칸 글꼴 등록');
+  assert.match(header, /<hh:fontface lang="HANGUL" fontCnt="6">/, 'HWPX: 글꼴 개수 갱신');
   assert.match(header, /<hh:italic\/>/, 'HWPX: 기울임');
   assert.match(header, /<hh:underline type="BOTTOM" shape="SOLID" color="#DC2626"\/>/, 'HWPX: 밑줄');
   assert.match(header, /<hh:strikeout shape="SOLID" color="#2563EB"\/>/, 'HWPX: 취소선');
