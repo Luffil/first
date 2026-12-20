@@ -31,9 +31,9 @@ button, input, textarea { font-family: inherit; }
 
 /* ── 웹페이지 도구줄 ── */
 #toolbar { grid-column: 1; grid-row: 3; display: flex; align-items: center; gap: 6px; padding: 6px 12px; background: #f9fafb; border-bottom: 1px solid var(--line); }
-#app[data-mode="edit"] #tabbar { opacity: .45; pointer-events: none; }
-#app[data-mode="edit"] #toolbar, #app[data-mode="edit"] #favbar { display: none; }
-#app[data-mode="browse"] #fmtbar { display: none; }
+#app:not([data-mode="browse"]) #tabbar { opacity: .45; pointer-events: none; }
+#app:not([data-mode="browse"]) #toolbar, #app:not([data-mode="browse"]) #favbar { display: none; }
+#app:not([data-mode="edit"]) #fmtbar { display: none; }
 .tbtn { display: flex; flex-direction: column; align-items: center; min-width: 52px; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 3px 6px 2px; cursor: pointer; font-size: 15px; line-height: 1.1; }
 .tbtn:hover { background: #eef4ff; border-color: var(--blue); }
 .tbtn kbd { font-size: 10px; margin-top: 1px; }
@@ -52,9 +52,9 @@ kbd + kbd { margin-left: 3px; }
 #webwrap { position: absolute; inset: 0; background: #fff; }
 .tabview { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
 .tabview.active { visibility: visible; }
-#app[data-mode="edit"] .tabview { visibility: hidden; }
+#app[data-mode="edit"] .tabview, #app[data-mode="view"] .tabview { visibility: hidden; }
 #editor { position: absolute; inset: 0; background: #dfe3ea; display: none; }
-#app[data-mode="edit"] #editor { display: block; }
+#app[data-mode="edit"] #editor, #app[data-mode="view"] #editor { display: block; }
 #sheetHost { outline: none; position: absolute; inset: 0; padding: 14px; display: flex; align-items: center; justify-content: center; }
 #sheetScale { position: relative; box-shadow: 0 6px 28px rgba(15,23,42,.28); background: #fff; flex: none; }
 #sheet { --title-c: #111827; --foot-c: #6b7280; --t-font: var(--font); --t-weight: 800; --t-style: normal; --t-deco: none; --n-font: var(--font); --n-weight: 400; --n-style: normal; --n-deco: none; --n-color: #111827; position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; background: #fff; overflow: hidden; font-family: var(--font); }
@@ -94,7 +94,7 @@ kbd + kbd { margin-left: 3px; }
 #panel h3 small { color: var(--blue-d); font-weight: 700; margin-left: 4px; }
 #panel .hint { margin: 0; font-size: 11.5px; color: var(--mute); line-height: 1.4; }
 @media (max-height: 820px) { #panel .hint { display: none; } }
-#app[data-mode="browse"] [data-modes="edit"], #app[data-mode="edit"] [data-modes="browse"] { display: none; }
+#app[data-mode="browse"] [data-modes]:not([data-modes~="browse"]), #app[data-mode="edit"] [data-modes]:not([data-modes~="edit"]), #app[data-mode="view"] [data-modes]:not([data-modes~="view"]) { display: none; }
 .btn { display: flex; align-items: center; gap: 7px; width: 100%; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 6px 9px; font-size: 13px; font-weight: 600; color: var(--ink); cursor: pointer; text-align: left; }
 .btn:hover { background: #f3f6ff; border-color: var(--blue); }
 .btn:active { transform: translateY(1px); }
@@ -171,7 +171,7 @@ kbd + kbd { margin-left: 3px; }
 
 /* ── 배경 · 워터마크 ── */
 #sheet .sh-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
-#sheet .sh-wm { position: absolute; pointer-events: none; z-index: 6; }
+#sheet .sh-wm { position: absolute; pointer-events: none; z-index: 6; user-select: none; }
 .btn .st.on { background: var(--blue); color: #fff; }
 .btn .st { display: inline-block; margin-left: 4px; padding: 0 7px; border-radius: 10px; font-size: 11px; background: #e5e7eb; color: #6b7280; }
 .btn .st:empty { display: none; }
@@ -199,7 +199,7 @@ kbd + kbd { margin-left: 3px; }
 .prev .pv-fig { position: absolute; left: 4%; top: 19%; width: 92%; height: 48%; background: #cbd5e1; border: 1px solid #94a3b8; border-radius: 3px; }
 .prev .pv-card { position: absolute; top: 71%; width: 29%; height: 19%; background: #fff; border: 1px solid #d0d5dd; border-radius: 5px; }
 .prev .pv-foot { position: absolute; left: 4%; bottom: 3%; font-size: 8px; }
-.prev img.pv-wm { position: absolute; }
+.prev .pv-wm { position: absolute; cursor: move; user-select: none; }
 .dlg-foot { display: flex; justify-content: flex-end; margin-top: 12px; }
 .dlg-foot .btn { width: auto; min-width: 150px; justify-content: space-between; }
 
@@ -247,3 +247,56 @@ kbd + kbd { margin-left: 3px; }
 .dlg-card.small { width: min(520px, 92vw); }
 .quit-btns { display: grid; gap: 8px; margin-top: 12px; }
 .quit-btns .btn { padding: 11px 14px; font-size: 15px; }
+
+/* ── 카드 한 번 클릭 = 보기만 (수정 도구 · 손잡이는 숨김) ── */
+#app[data-mode="view"] #sheet * { pointer-events: none; }
+#app[data-mode="view"] .note .mx { display: none; }
+#app[data-mode="view"] .divider, #app[data-mode="view"] .handle { display: none; }
+#app[data-mode="view"] #sheetHost { cursor: default; }
+
+/* ── 화면 안 글상자 · 화살표 ── */
+.label { position: absolute; box-sizing: border-box; background: #FFF4B8; border: 2px solid var(--c, #F59E0B); border-radius: 6px; padding: 4px 6px; cursor: move; }
+.label.sel { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--c, #F59E0B); }
+.label textarea { display: block; width: 100%; height: 100%; border: 0; background: transparent; resize: none; outline: none; padding: 0; margin: 0; overflow: hidden; font-family: var(--n-font); font-weight: 700; line-height: 1.3; color: #111827; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-all; cursor: text; }
+.label.draft { border-style: dashed; background: rgba(255, 244, 184, .5); }
+.arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.arrows .hit { stroke: transparent; fill: none; pointer-events: stroke; cursor: move; }
+.arrows .ah { fill: #fff; stroke: var(--c); pointer-events: all; cursor: crosshair; }
+.arrows .sel-ring { fill: none; stroke: #fff; opacity: .8; }
+
+/* ── 번호 없는 설명(메모) ── */
+.note.memo .numin { background: var(--c); cursor: default; font-size: 17px; }
+.note .mx { position: absolute; right: 7px; top: 5px; width: 18px; height: 18px; line-height: 17px; text-align: center; border-radius: 50%; color: #9ca3af; font-size: 11px; cursor: pointer; }
+.note .mx:hover { background: #fecaca; color: #b42318; }
+
+/* ── 기호 상자 ── */
+#symMenu { position: fixed; z-index: 58; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px; display: grid; grid-template-columns: repeat(10, 34px); gap: 4px; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
+#symMenu[hidden] { display: none; }
+#symMenu .sym { height: 34px; font-size: 18px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; cursor: pointer; font-family: var(--font); padding: 0; }
+#symMenu .sym:hover { background: #eef4ff; border-color: var(--blue); }
+
+/* ── 위쪽 카드: 끌어서 순서 바꾸기 · 삭제 ── */
+.thumb[draggable="true"] { cursor: grab; }
+.thumb.dragging { opacity: .35; }
+.thumb.drop-before { box-shadow: -5px 0 0 var(--blue); }
+.thumb.drop-after { box-shadow: 5px 0 0 var(--blue); }
+.thumb .tx { position: absolute; right: 7px; top: 7px; width: 20px; height: 20px; line-height: 19px; text-align: center; border-radius: 50%; background: rgba(17, 24, 39, .65); color: #fff; font-size: 11px; opacity: 0; transition: opacity .12s; cursor: pointer; z-index: 2; }
+.thumb:hover .tx { opacity: 1; }
+.thumb .tx:hover { background: #dc2626; }
+
+/* ── 워터마크 설정 창 ── */
+.wmbox { border: 1px solid var(--line); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; background: #fafbfc; }
+.wmh { font-size: 13px; font-weight: 800; color: #374151; }
+.wmh small { color: var(--mute); font-weight: 400; margin-left: 4px; }
+.nums { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; align-items: center; }
+.nums label { display: flex; align-items: center; gap: 4px; font-size: 12.5px; color: #374151; white-space: nowrap; }
+.nums input[type="number"] { width: 68px; padding: 5px 6px; border: 1px solid var(--line); border-radius: 6px; font: 600 13px var(--font); }
+.nums input[type="number"]:focus { outline: 2px solid var(--blue); border-color: transparent; }
+.nums .btn { padding: 4px 8px; font-size: 12.5px; }
+#wmTxtColorSw { display: inline-block; width: 13px; height: 13px; border-radius: 50%; border: 1px solid #6b7280; vertical-align: -2px; background: conic-gradient(#111827 0 50%, #fff 0); }
+
+/* ── 워터마크 요소 (편집 화면 · 설정 미리보기). 편집 중에는 끌어서 옮길 수 있다 ── */
+.sh-wm img, .pv-wm img { width: 100%; height: 100%; display: block; pointer-events: none; }
+.sh-wm .wmt, .pv-wm .wmt { white-space: nowrap; display: block; pointer-events: none; }
+#app[data-mode="edit"] #sheet .sh-wm { pointer-events: auto; cursor: move; }
+#app[data-mode="edit"] #sheet .sh-wm:hover { outline: 1px dashed #2563eb; outline-offset: 2px; }

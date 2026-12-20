@@ -86,8 +86,13 @@
       <button class="tbtn mini fm-s" data-act="fmtStrike"><span>S</span><kbd data-keys="fmtStrike"></kbd></button>
       <button class="tbtn mini" data-act="fmtColor" title="글씨 색 (누를 때마다 다음 색)"><span><i id="fmtColorSw"></i> 색</span><kbd data-keys="fmtColor"></kbd></button>
     </div>
+    <div class="fm-grp">
+      <button class="tbtn mini" data-act="fmtSymbols" title="화살표 · 별 · 체크 등 기호를 커서 자리에 넣어요"><span>기호 ▾</span><kbd data-keys="fmtSymbols"></kbd></button>
+    </div>
     <span class="fm-tip">제목·설명 칸을 누르면 그 칸의 글씨 모양이 바뀌어요 (매뉴얼 전체에 적용)</span>
   </div>
+
+  <div id="symMenu" hidden></div>
 
   <main id="stagewrap">
     <div id="webwrap"></div>
@@ -107,6 +112,13 @@
       <button class="btn primary big" data-act="done"><span class="ico">✅</span><span class="lbl">완료</span><span class="keys" data-keys="done"></span></button>
       <button class="btn" data-act="cancel"><span class="ico">✖</span><span class="lbl">취소 (버리기)</span><span class="keys" data-keys="cancel"></span></button>
       <p class="hint" id="editHint">화면을 <b>드래그</b>하면 네모칸과 번호가 생기고, 아래/옆에 설명칸이 자동으로 만들어져요.</p>
+      <h3>그리기 도구 <small id="toolStatus"></small></h3>
+      <div class="seg">
+        <button class="btn" data-act="toolBox"><span class="lbl">▢ 번호칸</span><span class="keys" data-keys="toolBox"></span></button>
+        <button class="btn" data-act="toolLabel"><span class="lbl">💬 글상자</span><span class="keys" data-keys="toolLabel"></span></button>
+        <button class="btn" data-act="toolArrow"><span class="lbl">➜ 화살표</span><span class="keys" data-keys="toolArrow"></span></button>
+      </div>
+      <button class="btn" data-act="addMemo"><span class="ico">※</span><span class="lbl">번호 없는 설명 추가</span><span class="keys" data-keys="addMemo"></span></button>
       <h3>설명칸 위치 · 크기 <small id="noteStatus"></small></h3>
       <div class="seg">
         <button class="btn" data-act="layoutBelow"><span class="lbl">⬇ 아래</span><span class="keys" data-keys="layoutBelow"></span></button>
@@ -131,6 +143,17 @@
         <button class="btn" data-act="prevBox"><span class="lbl">▲ 이전 칸</span><span class="keys" data-keys="prevBox"></span></button>
         <button class="btn" data-act="nextBox"><span class="lbl">▼ 다음 칸</span><span class="keys" data-keys="nextBox"></span></button>
       </div>
+    </section>
+
+    <section data-modes="view">
+      <button class="btn primary big" data-act="viewEdit"><span class="ico">✏️</span><span class="lbl">이 페이지 수정하기</span><span class="keys" data-keys="viewEdit"></span></button>
+      <button class="btn" data-act="viewClose"><span class="ico">↩</span><span class="lbl">보기 닫고 웹페이지로</span><span class="keys" data-keys="viewClose"></span></button>
+      <p class="hint">지금은 <b>보기만</b> 돼요. 다른 카드를 누르면 바로 넘어가요. 수정하려면 위 버튼이나 카드를 <b>더블클릭</b>.</p>
+      <div class="pair">
+        <button class="btn" data-act="viewPrev"><span class="lbl">◀ 이전 페이지</span><span class="keys" data-keys="viewPrev"></span></button>
+        <button class="btn" data-act="viewNext"><span class="lbl">다음 페이지 ▶</span><span class="keys" data-keys="viewNext"></span></button>
+      </div>
+      <button class="btn danger" data-act="viewDelete"><span class="ico">🗑</span><span class="lbl">이 페이지 삭제</span><span class="keys" data-keys="viewDelete"></span></button>
     </section>
 
     <section data-modes="browse">
@@ -162,14 +185,14 @@
       <button class="btn" data-act="styleOpen"><span class="ico">🎨</span><span class="lbl">배경 · 워터마크 <b class="st on" id="styleState"></b></span><span class="keys" data-keys="styleOpen"></span></button>
     </section>
 
-    <section data-modes="browse">
+    <section data-modes="browse view">
       <h3>다 만들었으면 파일로 내보내기</h3>
       <button class="btn export" data-act="exportPdf"><span class="ico">📕</span><span class="lbl">PDF로 만들기</span><span class="keys" data-keys="exportPdf"></span></button>
       <button class="btn export" data-act="exportPptx"><span class="ico">📙</span><span class="lbl">PPT로 만들기</span><span class="keys" data-keys="exportPptx"></span></button>
       <button class="btn export" data-act="exportHwpx"><span class="ico">📗</span><span class="lbl">HWPX로 만들기</span><span class="keys" data-keys="exportHwpx"></span></button>
     </section>
 
-    <section data-modes="browse">
+    <section data-modes="browse view">
       <h3>작업 관리</h3>
       <div class="pair">
         <button class="btn" data-act="save"><span class="lbl">💾 저장</span><span class="keys" data-keys="save"></span></button>
@@ -205,17 +228,31 @@
             <button class="btn" data-act="styleBgImage"><span class="lbl">🖼 배경 그림</span><span class="keys" data-keys="styleBgImage"></span></button>
           </div>
           <button class="btn" data-act="styleBgImageClear"><span class="lbl">배경 그림 지우기</span><span class="keys" data-keys="styleBgImageClear"></span></button>
-          <h4>워터마크 — 로고 또는 글씨 <small>(오른쪽 아래·위 등에 옅게 박혀요)</small></h4>
-          <div class="wmrow"><input id="wmText" type="text" maxlength="40" placeholder="워터마크 글씨 (예: ○○센터 사용설명서)" spellcheck="false"><kbd data-keys="styleWmText"></kbd></div>
-          <div class="pair">
-            <button class="btn" data-act="styleLogo"><span class="lbl">🏷 로고 그림 고르기</span><span class="keys" data-keys="styleLogo"></span></button>
-            <button class="btn" data-act="styleLogoClear"><span class="lbl">로고 지우기</span><span class="keys" data-keys="styleLogoClear"></span></button>
+          <h4>워터마크 — 로고 · 글씨 <small>(미리보기나 편집 화면에서 끌어서 위치를 정해요)</small></h4>
+          <div class="wmbox">
+            <div class="wmh">🏷 로고 <small id="logoInfo"></small></div>
+            <div class="pair">
+              <button class="btn" data-act="styleLogo"><span class="lbl">그림 고르기</span><span class="keys" data-keys="styleLogo"></span></button>
+              <button class="btn" data-act="styleLogoClear"><span class="lbl">로고 지우기</span><span class="keys" data-keys="styleLogoClear"></span></button>
+            </div>
+            <div class="nums">
+              <label>너비 <input id="wmLogoW" type="number" min="8" max="2000"> px</label>
+              <button class="btn" data-act="styleLogoOriginal"><span class="lbl">원본 크기로</span><span class="keys" data-keys="styleLogoOriginal"></span></button>
+              <label>진하기 <input id="wmLogoOp" type="number" min="0" max="100"> %</label>
+              <label>위치 X <input id="wmLogoX" type="number"> Y <input id="wmLogoY" type="number"></label>
+            </div>
           </div>
-          <div class="trio">
-            <button class="btn" data-act="stylePos"><span class="lbl">위치: <b id="wmPosLbl"></b></span><span class="keys" data-keys="stylePos"></span></button>
-            <button class="btn" data-act="styleSize"><span class="lbl">크기: <b id="wmSizeLbl"></b></span><span class="keys" data-keys="styleSize"></span></button>
-            <button class="btn" data-act="styleOpacity"><span class="lbl">진하기: <b id="wmOpLbl"></b></span><span class="keys" data-keys="styleOpacity"></span></button>
+          <div class="wmbox">
+            <div class="wmh">✍️ 글씨</div>
+            <div class="wmrow"><input id="wmText" type="text" maxlength="60" placeholder="워터마크 글씨 (예: ○○센터 사용설명서)" spellcheck="false"><kbd data-keys="styleWmText"></kbd></div>
+            <div class="nums">
+              <label>크기 <input id="wmTxtSize" type="number" min="8" max="300"> px</label>
+              <button class="btn" data-act="styleTextColor"><span class="lbl"><i id="wmTxtColorSw"></i> 글씨 색</span><span class="keys" data-keys="styleTextColor"></span></button>
+              <label>진하기 <input id="wmTxtOp" type="number" min="0" max="100"> %</label>
+              <label>위치 X <input id="wmTxtX" type="number"> Y <input id="wmTxtY" type="number"></label>
+            </div>
           </div>
+          <button class="btn" data-act="stylePos"><span class="lbl">📍 선택한 워터마크를 모서리로 (누를 때마다 다음 모서리)</span><span class="keys" data-keys="stylePos"></span></button>
         </div>
         <div class="dlg-col">
           <h4>미리보기</h4>

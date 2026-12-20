@@ -20,7 +20,7 @@ function buildHtml(model) {
       <img class="fig" style="${box(p.img)}" src="${p.image}">
       ${notes}
       <div class="foot" style="${box(p.footerRect)}"><span>${esc(model.title)}</span><span>${p.no} / ${p.total}</span></div>
-      ${S.watermark ? `<img style="${box(S.watermark)}" src="${S.watermark.image}">` : ''}
+      ${S.wm.map((w) => `<img style="${box(w)}" src="${w.baked}">`).join('')}
     </section>`;
   }).join('\n');
   return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${esc(model.title)}</title><style>

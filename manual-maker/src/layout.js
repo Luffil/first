@@ -32,6 +32,7 @@
   const fontOf = (id) => FONTS.find((f) => f.id === id) || FONTS[0];
   const TEXT_COLORS = ['', '#111827', '#DC2626', '#2563EB', '#16A34A', '#D97706', '#7C3AED', '#FFFFFF'];   // '' = 자동(배경에 맞춤)
   const defaultTextStyle = (bold) => ({ font: 'malgun', bold: !!bold, italic: false, underline: false, strike: false, color: '' });
+  const MEMO_COLOR = '#6B7280';      // 번호 없는 설명(메모)의 표시 색
   const COLORS = ['#E5322D', '#2563EB', '#16A34A', '#F59E0B', '#9333EA', '#0891B2'];
   const FONT = "'Malgun Gothic','Apple SD Gothic Neo','NanumGothic','Noto Sans CJK KR','Noto Sans KR',sans-serif";
 
@@ -85,7 +86,8 @@
     opts = opts || {};
     const measure = opts.measure || estimateHeight;
     const maxFs = opts.noteMax || NOTE_DEFAULT, minFs = Math.min(11, maxFs);
-    const boxes = sortedBoxes(page);
+    // 설명칸 목록: 번호 있는 칸(번호순) 다음에, 번호와 상관없는 메모(page.memos)가 이어진다
+    const boxes = [...sortedBoxes(page), ...(page.memos || []).map((m) => ({ id: m.id, num: null, memo: true, text: m.text, color: m.color || MEMO_COLOR }))];
     const n = Math.max(boxes.length, opts.minSlots || 0);
     const mode = page.layout || 'below';
     const below = mode === 'below';
@@ -164,7 +166,7 @@
     const notes = boxes.map((b, i) => {
       const r = rects[i];
       return {
-        id: b.id, num: b.num, text: b.text || '', color: b.color || COLORS[0],
+        id: b.id, num: b.num, memo: !!b.memo, text: b.text || '', color: b.color || COLORS[0],
         x: r.x, y: r.y, w: r.w, h: r.h,
         badge: { x: r.x + 10, y: r.y + 10, d: BADGE_D },
         textRect: { x: r.x + 50, y: r.y + 6, w: r.w - 58, h: r.h - TEXT_PAD_Y }, fs,
@@ -195,7 +197,7 @@
   return {
     TITLE_DEFAULT, TITLE_MIN, TITLE_MAX, NOTE_DEFAULT, NOTE_MIN, NOTE_MAX,
     NOTE_W_MIN, NOTE_W_MAX, NOTE_W_STEP, COLS_MAX,
-    W, H, BADGE_D, COLORS, FONT, FONTS, fontOf, TEXT_COLORS, defaultTextStyle,
+    W, H, BADGE_D, COLORS, MEMO_COLOR, FONT, FONTS, fontOf, TEXT_COLORS, defaultTextStyle,
     layoutPage, badgeCenter, sortedBoxes, textColors, watermarkRect,
   };
 });

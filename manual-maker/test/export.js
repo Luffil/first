@@ -18,10 +18,20 @@ const model = {
   },
   style: {
     bgColor: '#FBF7EC', titleColor: '#DC2626', footColor: '#6B7280', bgImage: JPG, bgSolid: PNG,
-    watermark: { image: PNG, x: 1000, y: 20, w: 240, h: 40 },
+    wm: [
+      { kind: 'logo', x: 1000, y: 20, w: 120, h: 40, op: 0.5, src: PNG, baked: PNG },
+      { kind: 'text', x: 880, y: 24, w: 200, h: 36, op: 0.6, text: '우리센터', size: 28, color: '#1F2937', baked: PNG },
+    ],
   },
   pages: [{
     no: 1, total: 1, title: '제목입니다', layout: 'below', img: { x: 32, y: 74, w: 600, h: 300 }, image: PNG,
+    shapes: [
+      { t: 'frame', x: 32, y: 74, w: 600, h: 300 },
+      { t: 'box', x: 60, y: 100, w: 200, h: 80, color: '#E5322D' },
+      { t: 'label', x: 300, y: 120, w: 220, h: 60, text: '맨 아래로 스크롤 ↓', fs: 18, color: '#F59E0B' },
+      { t: 'arrow', x1: 520, y1: 300, x2: 400, y2: 200, color: '#2563EB' },
+      { t: 'badge', x: 46, y: 86, d: 28, num: 1, color: '#E5322D' },
+    ],
     titleRect: { x: 32, y: 18, w: 1216, h: 46 }, footerRect: { x: 32, y: 692, w: 1216, h: 20 },
     notes: [{ num: 1, text: '설명입니다', color: '#E5322D', x: 32, y: 560, w: 380, h: 80, badge: { x: 42, y: 570, d: 30 }, textRect: { x: 82, y: 566, w: 322, h: 68 }, fs: 18, badgeImage: PNG }],
   }],
@@ -45,6 +55,15 @@ const model = {
   assert.match(slide, /u="sng"/, 'PPT: 밑줄');
   assert.match(slide, /strike="sngStrike"/, 'PPT: 취소선');
   assert.match(slide, /DC2626/, 'PPT: 제목 색');
+  // PPT 에서 하나씩 고칠 수 있는 도형 / 워터마크 (그림이 아니라 진짜 도형 · 글상자)
+  assert.match(slide, /prst="rect"/, 'PPT: 네모칸은 도형');
+  assert.match(slide, /prst="line"/, 'PPT: 화살표는 선 도형');
+  assert.match(slide, /<a:tailEnd type="triangle"/, 'PPT: 화살표 머리');
+  assert.match(slide, /flipH="1"/, 'PPT: 오른쪽→왼쪽 화살표는 좌우 뒤집기');
+  assert.match(slide, /맨 아래로 스크롤 ↓/, 'PPT: 글상자 글(기호 포함)');
+  assert.match(slide, /우리센터/, 'PPT: 워터마크 글씨는 진짜 글');
+  assert.match(slide, /<a:alphaModFix amt="50000"/, 'PPT: 로고 투명도 50%');
+  assert.match(slide, /<a:alpha val="60000"\/>/, 'PPT: 워터마크 글씨 진하기 60%');
   assert.ok(Object.keys(px.files).some((f) => /ppt\/media\/.*\.(jpe?g)$/i.test(f)), 'PPT: 배경 그림(JPEG)');
 
   // HWPX
@@ -62,6 +81,7 @@ const model = {
   assert.match(header, /<hh:strikeout shape="SOLID" color="#2563EB"\/>/, 'HWPX: 취소선');
   assert.match(header, /itemCnt="\d+"/);
   assert.match(section, /textWrap="BEHIND_TEXT"/, 'HWPX: 배경은 글 뒤로');
+  assert.ok((section.match(/<hp:pic /g) || []).length >= 4, 'HWPX: 배경 + 스크린샷 + 번호표 + 워터마크 2개');
   assert.match(hpf, /media-type="image\/jpeg"/, 'HWPX: JPEG 배경 등록');
   assert.ok(hx.file(/BinData\/image\d+\.jpg$/).length === 1, 'HWPX: 배경 그림 파일');
 

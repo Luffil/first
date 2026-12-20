@@ -110,7 +110,7 @@ function exportHwpx(model, file) {
     const gray = H.charPr(12, S.footColor, false);
     objs += box(half, H.BF_NONE, { l: 0, r: 0, t: 0, b: 0, v: 'CENTER' }, paras(model.title, gray, H.PARA_LEFT));
     objs += box(half2, H.BF_NONE, { l: 0, r: 0, t: 0, b: 0, v: 'CENTER' }, paras(`${p.no} / ${p.total}`, gray, H.PARA_RIGHT));
-    if (S.watermark) objs += pic(S.watermark.image, S.watermark);
+    S.wm.forEach((w) => { objs += pic(w.baked, w); });
     const lead = i === 0 ? `<hp:run charPrIDRef="0">${SECPR(PW, PH)}</hp:run>` : '';
     return `<hp:p paraPrIDRef="${H.PARA_LEFT}" styleIDRef="0"${i > 0 ? ' pageBreak="1"' : ''}>${lead}<hp:run charPrIDRef="0">${objs}<hp:t/></hp:run></hp:p>`;
   });

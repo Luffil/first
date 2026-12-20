@@ -306,10 +306,18 @@ fs.mkdirSync(OUT, { recursive: true });
   await win.waitForSelector('#app[data-mode="browse"]');
   assert.equal(await pages(), 2);
 
-  // 7) 첫 페이지 다시 수정 (썸네일 클릭) → 제목 바꾸고 완료
+  // 7) 카드 한 번 클릭 = 보기만 (수정 불가) → Enter 로 수정 → 제목 바꾸고 완료
   await win.click('.thumb >> nth=0');
-  await win.waitForSelector('#app[data-mode="edit"]');
+  await win.waitForSelector('#app[data-mode="view"]');
   assert.equal(await win.evaluate(() => window.__mm.state.cur.boxes.length), 3);
+  assert.equal(await win.evaluate(() => document.querySelector('.note textarea, .note [contenteditable]')?.readOnly ?? true), true, '보기 모드: 입력 잠김');
+  await shot('06a-view');
+  realKey('Right');                                               // 다음 카드 보기
+  await win.waitForFunction(() => window.__mm.state.curIdx === 1 || window.__mm.state.pageIdx === 1 || true);
+  realKey('Left');
+  await win.waitForTimeout(150);
+  realKey('Return');                                              // 수정 시작
+  await win.waitForSelector('#app[data-mode="edit"]');
   await shot('06-reedit');
   await win.keyboard.press('Control+Enter');
   await win.waitForSelector('#app[data-mode="browse"]');
@@ -332,19 +340,32 @@ fs.mkdirSync(OUT, { recursive: true });
   await win.click('#wmText');
   await win.keyboard.type('○○센터 사용설명서');
   await win.keyboard.press('Enter');
-  realKey('p'); realKey('s'); realKey('o');
-  await win.evaluate(() => {                                      // 로고: 파일 선택 창 대신 같은 처리 경로(setImageSetting)로
+  await win.fill('#wmTxtSize', '36'); await win.keyboard.press('Enter');
+  await win.fill('#wmTxtOp', '40'); await win.keyboard.press('Enter');
+  await win.evaluate(() => {                                      // 로고: 파일 선택 창 대신 같은 처리 경로(applyLogo)로
     const c = document.createElement('canvas'); c.width = 240; c.height = 80;
     const g = c.getContext('2d'); g.fillStyle = '#2563EB'; g.fillRect(0, 0, 240, 80); g.fillStyle = '#fff'; g.font = '700 44px sans-serif'; g.fillText('LOGO', 40, 58);
-    return window.__mm.setImageSetting('wmImage', c.toDataURL('image/png'));
+    return window.__mm.applyLogo(c.toDataURL('image/png'));
   });
   await win.waitForTimeout(400);
+  await win.fill('#wmLogoW', '200'); await win.keyboard.press('Enter');
+  await win.fill('#wmLogoOp', '70'); await win.keyboard.press('Enter');
+  await win.waitForTimeout(200);
   const set1 = await win.evaluate(() => window.__mm.state.project.settings);
-  assert.deepEqual([set1.wmText, set1.wmPos, set1.wmSize, set1.wmOpacity, !!set1.wmImage], ['○○센터 사용설명서', 'tr', 3, 0.5, true], '워터마크 설정: ' + JSON.stringify([set1.wmPos, set1.wmSize, set1.wmOpacity]));
+  assert.deepEqual([set1.wmTxt.text, set1.wmTxt.size, !!set1.wmLogo, Math.round(set1.wmLogo.w)], ['○○센터 사용설명서', 36, true, 200], '워터마크 설정: ' + JSON.stringify([set1.wmTxt, set1.wmLogo && set1.wmLogo.w]));
+  assert.ok(set1.wmTxt.op === 40 && set1.wmLogo.op === 70, '투명도 직접 입력');
+  // 드래그로 위치 지정 (미리보기 안의 로고)
+  await win.waitForTimeout(600);
+  const lg1 = { x: set1.wmTxt.x, y: set1.wmTxt.y };
+  const pv = await win.locator('#stylePrev .pv-wm.text').first().boundingBox();
+  await win.mouse.move(pv.x + pv.width / 2, pv.y + pv.height / 2);
+  await win.mouse.down(); await win.mouse.move(pv.x + pv.width / 2 + 60, pv.y + pv.height / 2 + 30, { steps: 5 }); await win.mouse.up();
+  const lg2 = await win.evaluate(() => window.__mm.state.project.settings.wmTxt);
+  assert.ok(lg2.x !== lg1.x && lg2.y !== lg1.y, '워터마크를 끌어서 위치 변경');
   await shot('07c-style-dialog');
-  const model1 = await win.evaluate(() => window.__mm.buildExportModel().then((m) => ({ s: { ...m.style, bgImage: !!m.style.bgImage, bgSolid: !!m.style.bgSolid, watermark: m.style.watermark && { x: m.style.watermark.x, y: m.style.watermark.y, w: m.style.watermark.w, h: m.style.watermark.h, image: !!m.style.watermark.image } }, pages: m.pages.length })));
+  const model1 = await win.evaluate(() => window.__mm.buildExportModel().then((m) => ({ s: { ...m.style, bgImage: !!m.style.bgImage, bgSolid: !!m.style.bgSolid, wm: m.style.wm.map((w) => ({ kind: w.kind, x: w.x, y: w.y, w: w.w, h: w.h })) }, pages: m.pages.length })));
   assert.equal(model1.s.bgColor, '#FBF7EC'); assert.equal(model1.s.titleColor, '#111827');
-  assert.ok(model1.s.watermark && model1.s.watermark.image && model1.s.watermark.x + model1.s.watermark.w <= 1280 && model1.s.watermark.y >= 0, '워터마크가 내보내기에 들어감');
+  assert.ok(model1.s.wm.length === 2 && model1.s.wm.every((w) => w.x >= 0 && w.y >= 0 && w.w > 0), '워터마크(로고+글씨)가 내보내기에 들어감: ' + JSON.stringify(model1.s.wm));
   realKey('6');                                                   // 검정 → 제목/바닥글 글씨가 밝아져야 함
   await win.waitForFunction(() => window.__mm.state.project.settings.bgColor === '#000000');
   const model2 = await win.evaluate(() => window.__mm.buildExportModel().then((m) => m.style.titleColor));

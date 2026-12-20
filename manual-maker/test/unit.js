@@ -9,7 +9,7 @@ const Layout = require('../src/layout.js');
 const seen = {};
 for (const s of SC.SHORTCUTS) {
   for (const k of s.keys) {
-    for (const scope of s.scope === 'all' ? ['browse', 'edit', 'style', 'quit'] : [s.scope]) {
+    for (const scope of s.scope === 'all' ? ['browse', 'edit', 'view', 'style', 'quit'] : [s.scope]) {
       const key = scope + ':' + k;
       assert.ok(!seen[key], `단축키 충돌: ${key} (${seen[key]} / ${s.id})`);
       seen[key] = s.id;
