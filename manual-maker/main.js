@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, webContents, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, webContents, Menu, desktopCapturer, globalShortcut, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const fsp = fs.promises;
@@ -152,10 +152,114 @@ app.whenReady().then(() => {
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 app.on('window-all-closed', () => app.quit());
+app.on('will-quit', () => globalShortcut.unregisterAll());
 
 // ───────────────────────── IPC ─────────────────────────
 ipcMain.on('toggle-fullscreen', () => { if (win) win.setFullScreen(!win.isFullScreen()); });
 ipcMain.on('set-mode', (_e, m) => { mode = m === 'edit' ? 'edit' : 'browse'; });
+
+// ───────────────────────── 다른 프로그램 화면 캡처 (크롬 · 탐색기 · 바탕화면 …) ─────────────────────────
+// 프로그램 창을 잠깐 내리고 → 전체 단축키(F8 / Insert, Esc 취소)를 기다렸다가 → 그 순간 화면을 얼려서 → 드래그로 영역을 고른다.
+// 단축키는 이 대기 중에만 가로챈다 (다른 프로그램의 Insert / Esc 를 평소에 빼앗지 않는다).
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let extBusy = false;
+function waitTrigger(hint) {
+  return new Promise((resolve) => {
+    const keys = ['F8', 'Insert'];
+    const finish = (v) => {
+      keys.concat('Escape').forEach((k) => { try { globalShortcut.unregister(k); } catch (e) { /* 무시 */ } });
+      if (win) win.removeListener('restore', onRestore);
+      resolve(v);
+    };
+    const onRestore = () => finish('cancel');                 // 작업 표시줄에서 프로그램 창을 다시 열면 취소
+    const okKeys = keys.filter((k) => { try { return globalShortcut.register(k, () => finish('go')); } catch (e) { return false; } });
+    let esc = false; try { esc = globalShortcut.register('Escape', () => finish('cancel')); } catch (e) { /* 무시 */ }
+    if (!okKeys.length) { finish('nokey'); return; }
+    if (win) win.once('restore', onRestore);
+    void esc;
+  });
+}
+async function grabDisplay(display) {
+  const sf = display.scaleFactor || 1;
+  const size = { width: Math.max(1, Math.round(display.size.width * sf)), height: Math.max(1, Math.round(display.size.height * sf)) };
+  const srcs = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: size });
+  const s = srcs.find((x) => String(x.display_id) === String(display.id)) || srcs[0];
+  if (!s || s.thumbnail.isEmpty()) throw new Error('화면을 가져오지 못했어요. 화면 캡처가 막혀 있을 수 있어요.');
+  return s.thumbnail;
+}
+function selectRegion(display, img) {
+  return new Promise((resolve) => {
+    const b = display.bounds;
+    const ov = new BrowserWindow({
+      x: b.x, y: b.y, width: b.width, height: b.height, frame: false, resizable: false, movable: false, minimizable: false, maximizable: false,
+      alwaysOnTop: true, skipTaskbar: true, fullscreenable: false, hasShadow: false, show: false, backgroundColor: '#000000',
+      webPreferences: { preload: path.join(__dirname, 'overlay-preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+    });
+    ov.setAlwaysOnTop(true, 'screen-saver');
+    let settled = false;
+    const finish = (v) => {
+      if (settled) return; settled = true;
+      ipcMain.removeListener('ov:done', onDone);
+      if (!ov.isDestroyed()) ov.destroy();
+      resolve(v);
+    };
+    const onDone = (e, v) => { if (e.sender === ov.webContents) finish(v); };
+    ipcMain.on('ov:done', onDone);
+    ov.on('closed', () => finish(null));
+    ov.loadFile(path.join(__dirname, 'renderer', 'overlay.html')).then(() => {
+      ov.webContents.send('ov:init', img.toPNG());
+      ov.show(); ov.focus();
+    }).catch(() => finish(null));
+  });
+}
+ipcMain.handle('ext:capture', async (_e, id) => {
+  if (extBusy || !win) return { cancelled: true };
+  extBusy = true;
+  let hint = null;
+  try {
+    const wa = screen.getDisplayMatching(win.getBounds()).workArea, W = 460, H = 56;
+    hint = new BrowserWindow({ x: Math.round(wa.x + (wa.width - W) / 2), y: wa.y + wa.height - H - 28, width: W, height: H, frame: false, resizable: false, alwaysOnTop: true, skipTaskbar: true, focusable: false, show: false, hasShadow: true, thickFrame: false, transparent: true, webPreferences: { sandbox: true } });
+    hint.setAlwaysOnTop(true, 'screen-saver');
+    await hint.loadFile(path.join(__dirname, 'renderer', 'hint.html'));
+    hint.showInactive();
+    win.minimize();
+    const t = await waitTrigger(hint);
+    if (!hint.isDestroyed()) hint.destroy();
+    hint = null;
+    if (t === 'nokey') return { error: '단축키(F8 / Insert)를 다른 프로그램이 쓰고 있어요. 그 프로그램을 끄고 다시 해 보세요.' };
+    if (t !== 'go') return { cancelled: true };
+    await sleep(280);                                          // 안내 창이 사라질 시간
+    const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+    const img = await grabDisplay(display);
+    const sel = await selectRegion(display, img);
+    if (!sel) return { cancelled: true };
+    let out = img;
+    if (sel !== 'full') {
+      const sz = img.getSize(), kx = sz.width / sel.vw, ky = sz.height / sel.vh;
+      out = img.crop({ x: Math.max(0, Math.round(sel.x * kx)), y: Math.max(0, Math.round(sel.y * ky)),
+        width: Math.min(sz.width, Math.max(1, Math.round(sel.w * kx))), height: Math.min(sz.height, Math.max(1, Math.round(sel.h * ky))) });
+    }
+    const size = out.getSize(), png = out.toPNG();
+    const saved = idOk(id) ? await saveImageFile(id, png) : { ok: false, error: '잘못된 이미지 이름' };
+    return { png, width: size.width, height: size.height, saved: saved.ok, fallback: saved.fallback, primaryError: saved.primaryError, saveError: saved.error };
+  } catch (e) {
+    return { error: String((e && e.message) || e) };
+  } finally {
+    if (hint && !hint.isDestroyed()) hint.destroy();
+    extBusy = false;
+    if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
+  }
+});
+// 그림 파일 고르기 (클립보드 그림은 화면에서 직접 읽는다)
+ipcMain.handle('image:pick', async () => {
+  const r = TEST_DIR && process.env.MM_TEST_IMAGES      // 자동 테스트: 대화상자 없이 이 파일들을 고른 것으로 본다
+    ? { canceled: false, filePaths: process.env.MM_TEST_IMAGES.split('|') }
+    : await dialog.showOpenDialog(win, { title: '그림 파일 불러오기', properties: ['openFile', 'multiSelections'], filters: [{ name: '그림', extensions: ['png', 'jpg', 'jpeg', 'bmp', 'gif', 'webp'] }] });
+  if (r.canceled) return [];
+  const out = [];
+  for (const f of r.filePaths.slice(0, 30)) { try { const st = await fsp.stat(f); if (st.size <= 60 * 1024 * 1024) out.push({ name: path.basename(f), bytes: await fsp.readFile(f) }); } catch (e) { /* 건너뜀 */ } }
+  return out;
+});
 
 // 웹페이지 화면을 PNG 로 캡처 → 이미지 폴더에 바로 저장하고, 화면에는 바이너리 그대로 넘긴다 (base64 변환 없음)
 ipcMain.handle('capture', async (_e, wcId, id) => {

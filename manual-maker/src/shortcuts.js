@@ -12,6 +12,9 @@
   const SHORTCUTS = [
     // ── 웹페이지 조작 ───────────────────────────────
     { id: 'capture',   keys: ['Insert', 'F8'],        scope: 'browse', field: true,  group: '웹페이지 조작', label: '화면 캡처 시작' },
+    { id: 'captureExternal', keys: ['Ctrl+Shift+E'],  scope: 'browse', field: true,  group: '웹페이지 조작', label: '다른 프로그램 화면 찍기 (크롬 · 폴더 · 바탕화면)' },
+    { id: 'importImage', keys: ['Ctrl+Shift+I'],      scope: 'browse', field: true,  group: '웹페이지 조작', label: '그림 파일 불러와 페이지 만들기' },
+    { id: 'pasteImage', keys: ['Ctrl+Shift+V'],       scope: 'browse', field: true,  group: '웹페이지 조작', label: '클립보드 그림 붙여넣어 페이지 만들기' },
     { id: 'back',      keys: ['Alt+Left'],            scope: 'browse', field: true,  group: '웹페이지 조작', label: '뒤로' },
     { id: 'forward',   keys: ['Alt+Right'],           scope: 'browse', field: true,  group: '웹페이지 조작', label: '앞으로' },
     { id: 'reload',    keys: ['F5'],                  scope: 'browse', field: true,  group: '웹페이지 조작', label: '새로고침' },
@@ -105,6 +108,8 @@
     // ── 내보내기 / 파일 ─────────────────────────────
     { id: 'exportPdf',  keys: ['Ctrl+P'],             scope: 'all',    field: true,  group: '내보내기 · 파일', label: 'PDF로 만들기' },
     { id: 'exportPptx', keys: ['Ctrl+Shift+P'],       scope: 'all',    field: true,  group: '내보내기 · 파일', label: 'PPT로 만들기' },
+    { id: 'sheetWide', keys: ['Alt+Shift+1'],         scope: 'all',    field: true,  group: '내보내기 · 파일', label: '종이: 가로 한 장씩' },
+    { id: 'sheetA4',   keys: ['Alt+Shift+2'],         scope: 'all',    field: true,  group: '내보내기 · 파일', label: '종이: A4 세로, 위아래 2장씩' },
     { id: 'exportHwpx', keys: ['Ctrl+Shift+H'],       scope: 'all',    field: true,  group: '내보내기 · 파일', label: 'HWPX(한글)로 만들기' },
     { id: 'openDataDir',   keys: ['Ctrl+Shift+O'], scope: 'all', field: true,  group: '내보내기 · 파일', label: '저장 폴더 열기' },
     { id: 'changeDataDir', keys: ['Ctrl+Shift+D'], scope: 'all', field: true,  group: '내보내기 · 파일', label: '저장 폴더 바꾸기' },

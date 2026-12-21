@@ -94,6 +94,31 @@ const model = {
   assert.match(hpf, /media-type="image\/jpeg"/, 'HWPX: JPEG 배경 등록');
   assert.ok(hx.file(/BinData\/image\d+\.jpg$/).length === 1, 'HWPX: 배경 그림 파일');
 
+  // ── A4 세로 한 장에 위아래 2장씩 (페이지 3장 → 종이 2장) ──
+  const m3 = { ...model, sheet: 'a4x2', pages: [1, 2, 3].map((no) => ({ ...model.pages[0], no, total: 3 })) };
+  const ahtml = buildHtml(m3);
+  assert.equal((ahtml.match(/class="sheet"/g) || []).length, 2, 'A4 PDF: 종이 2장');
+  assert.equal((ahtml.match(/class="cell"/g) || []).length, 3, 'A4 PDF: 작은 페이지 3칸');
+  assert.match(ahtml, /@page \{ size: 793\.7px 1122\.5px/, 'A4 PDF: 종이 크기');
+  assert.match(ahtml, /transform:scale\(0\.57/, 'A4 PDF: 줄여서 배치');
+  const apptx = path.join(dir, 'a.pptx');
+  await exportPptx(m3, apptx);
+  const az = await JSZip.loadAsync(fs.readFileSync(apptx));
+  const pres = await az.file('ppt/presentation.xml').async('string');
+  const sz = pres.match(/<p:sldSz cx="(\d+)" cy="(\d+)"/);
+  assert.ok(sz && Math.abs(+sz[1] - 7562088) < 3000 && Math.abs(+sz[2] - 10692130) < 3000 && +sz[2] > +sz[1], 'A4 PPT: 세로 A4 슬라이드 ' + (sz && sz.slice(1)));
+  assert.equal(Object.keys(az.files).filter((n) => /ppt\/slides\/slide\d+\.xml$/.test(n)).length, 2, 'A4 PPT: 슬라이드 2장');
+  const s1 = await az.file('ppt/slides/slide1.xml').async('string');
+  assert.equal((s1.match(/설명입니다/g) || []).length, 2, 'A4 PPT: 첫 장에 설명이 2개(페이지 2장분)');
+  assert.match(s1, /prst="line"/, 'A4 PPT: 줄여도 화살표는 도형');
+  const ahwpx = path.join(dir, 'a.hwpx');
+  await exportHwpx(m3, ahwpx);
+  const ah = await JSZip.loadAsync(fs.readFileSync(ahwpx));
+  const asec = await ah.file('Contents/section0.xml').async('string');
+  assert.equal((asec.match(/pageBreak="1"/g) || []).length, 1, 'A4 HWPX: 종이 2장');
+  assert.match(asec, /<hs:sec/, "A4 HWPX: 섹션");
+  assert.match(asec, /width="595\d\d" height="841\d\d"/, 'A4 HWPX: 종이 크기(세로 A4)');
+
   fs.rmSync(dir, { recursive: true, force: true });
   console.log('export OK');
 })().catch((e) => { console.error('export FAIL', e); process.exit(1); });

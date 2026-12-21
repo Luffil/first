@@ -112,6 +112,7 @@ kbd + kbd { margin-left: 3px; }
 .pair, .seg { display: grid; gap: 6px; }
 .pair { grid-template-columns: 1fr 1fr; }
 .seg { grid-template-columns: repeat(3, 1fr); }
+.seg.two { grid-template-columns: repeat(2, 1fr); }
 .pair .btn, .seg .btn { padding: 4px 7px; font-size: 12.5px; flex-direction: column; align-items: flex-start; gap: 2px; }
 .pair .btn .lbl, .seg .btn .lbl { flex: none; }
 .pair .keys, .seg .keys { justify-content: flex-start; }

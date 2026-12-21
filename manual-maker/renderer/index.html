@@ -108,6 +108,13 @@
     <section data-modes="browse">
       <button class="btn primary big" data-act="capture"><span class="ico">📸</span><span class="lbl">화면 캡처</span><span class="keys" data-keys="capture"></span></button>
       <p class="hint">웹페이지를 원하는 화면으로 만든 뒤 누르면 바로 네모칸을 그릴 수 있어요.</p>
+      <h3>다른 화면 · 그림으로 만들기</h3>
+      <button class="btn" data-act="captureExternal"><span class="ico">🖥</span><span class="lbl">다른 프로그램 화면 찍기</span><span class="keys" data-keys="captureExternal"></span></button>
+      <p class="hint">은행처럼 보안프로그램이 필요한 사이트는 <b>크롬</b>에서 열고 이걸 누르세요. 프로그램이 잠시 내려가고, <b>F8</b> 을 누르는 순간의 화면에서 드래그로 찍을 곳을 골라요.</p>
+      <div class="pair">
+        <button class="btn" data-act="importImage"><span class="lbl">🖼 그림 파일</span><span class="keys" data-keys="importImage"></span></button>
+        <button class="btn" data-act="pasteImage"><span class="lbl">📋 붙여넣기</span><span class="keys" data-keys="pasteImage"></span></button>
+      </div>
     </section>
 
     <section data-modes="edit">
@@ -189,6 +196,10 @@
 
     <section data-modes="browse view">
       <h3>다 만들었으면 파일로 내보내기</h3>
+      <div class="seg two">
+        <button class="btn" data-act="sheetWide" title="가로형 페이지를 한 쪽에 한 장씩"><span class="lbl">▭ 가로 한 장씩</span><span class="keys" data-keys="sheetWide"></span></button>
+        <button class="btn" data-act="sheetA4" title="A4 세로 한 장에 페이지를 위아래 2장씩 (인쇄용)"><span class="lbl">▯ A4 · 2장씩</span><span class="keys" data-keys="sheetA4"></span></button>
+      </div>
       <button class="btn export" data-act="exportPdf"><span class="ico">📕</span><span class="lbl">PDF로 만들기</span><span class="keys" data-keys="exportPdf"></span></button>
       <button class="btn export" data-act="exportPptx"><span class="ico">📙</span><span class="lbl">PPT로 만들기</span><span class="keys" data-keys="exportPptx"></span></button>
       <button class="btn export" data-act="exportHwpx"><span class="ico">📗</span><span class="lbl">HWPX로 만들기</span><span class="keys" data-keys="exportHwpx"></span></button>

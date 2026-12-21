@@ -180,6 +180,18 @@ fs.mkdirSync(OUT, { recursive: true });
   const xml = (await Promise.all(slides.map((n) => z.file(n).async('string')))).join('');
   assert.ok(/prst="rect"/.test(xml) && /prst="line"/.test(xml) && /tailEnd type="triangle"/.test(xml) && /스크롤해서 맨 밑 → 확인/.test(xml) && /번호 없이 따로 적는 메모/.test(xml), 'PPT 에 도형과 글이 들어감');
 
+  // 8) A4 세로 2장씩: 페이지 2장 → 종이 1장 (PDF 실제 생성)
+  await mm(() => window.__mm.run('sheetA4'));
+  assert.equal(await mm(() => window.__mm.state.sheet), 'a4x2');
+  fs.rmSync(path.join(OUT, '새 매뉴얼.pdf'), { force: true });
+  await mm(() => window.__mm.run('exportPdf'));
+  await win.waitForFunction(() => /PDF 파일을 저장/.test(document.querySelector('#toast').textContent), null, { timeout: 30000 });
+  const pdf = fs.readFileSync(path.join(OUT, '새 매뉴얼.pdf'), 'latin1');
+  assert.equal((pdf.match(/\/Type\s*\/Page[^s]/g) || []).length, 1, 'A4 PDF: 종이 1장');
+  const mb = pdf.match(/\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)/);
+  assert.ok(mb && Math.abs(+mb[1] - 595) < 3 && Math.abs(+mb[2] - 842) < 3, 'A4 PDF: 종이 크기 ' + (mb && mb.slice(1)));
+  await mm(() => window.__mm.run('sheetWide'));
+
   await shot('f3-end');
   assert.deepEqual(errors, [], '콘솔 오류: ' + errors.join(' | '));
   await app.evaluate(({ app: a }) => a.exit(0)).catch(() => {});

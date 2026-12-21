@@ -4,6 +4,8 @@ const invoke = (ch) => (...a) => ipcRenderer.invoke(ch, ...a);
 
 contextBridge.exposeInMainWorld('api', {
   capture: invoke('capture'),                        // (웹뷰 id, 이미지 id) → { png(바이너리), width, height }
+  externalCapture: invoke('ext:capture'),            // 다른 프로그램 화면: 창을 내리고 F8 을 기다려 영역을 고른다
+  pickImages: invoke('image:pick'),
   imageWrite: invoke('image:write'),
   imageRead: invoke('image:read'),
   imageGc: invoke('image:gc'),
