@@ -108,6 +108,7 @@
     // ── 내보내기 / 파일 ─────────────────────────────
     { id: 'exportPdf',  keys: ['Ctrl+P'],             scope: 'all',    field: true,  group: '내보내기 · 파일', label: 'PDF로 만들기' },
     { id: 'exportPptx', keys: ['Ctrl+Shift+P'],       scope: 'all',    field: true,  group: '내보내기 · 파일', label: 'PPT로 만들기' },
+    { id: 'toggleTheme', keys: ['Ctrl+Shift+L'],     scope: 'all',    field: true,  group: '내보내기 · 파일', label: '화면 색상 바꾸기 (자동 · 밝게 · 어둡게)' },
     { id: 'sheetWide', keys: ['Alt+Shift+1'],         scope: 'all',    field: true,  group: '내보내기 · 파일', label: '종이: 가로 한 장씩' },
     { id: 'sheetA4',   keys: ['Alt+Shift+2'],         scope: 'all',    field: true,  group: '내보내기 · 파일', label: '종이: A4 세로, 위아래 2장씩' },
     { id: 'exportHwpx', keys: ['Ctrl+Shift+H'],       scope: 'all',    field: true,  group: '내보내기 · 파일', label: 'HWPX(한글)로 만들기' },

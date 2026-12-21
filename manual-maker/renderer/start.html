@@ -1,24 +1,28 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="UTF-8"><title>시작 화면</title>
 <style>
-  body { margin: 0; font-family: 'Malgun Gothic','Apple SD Gothic Neo','NanumGothic','Noto Sans CJK KR',sans-serif; background: linear-gradient(135deg,#eef4ff,#f8fafc); color: #111827; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
-  .card { background: #fff; border-radius: 20px; padding: 36px 44px; max-width: 720px; box-shadow: 0 10px 40px rgba(37,99,235,.15); }
-  h1 { margin: 0 0 6px; font-size: 28px; color: #1d4ed8; }
-  p.sub { margin: 0 0 22px; color: #6b7280; }
+  :root { color-scheme: light dark; --bg: #f5f5f7; --card: #fff; --ink: #1d1d1f; --mute: #6e6e73; --blue: #0071e3; --chip: #f2f2f5; --line: rgba(0,0,0,.08); }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1c1c1e; --card: #2c2c2e; --ink: #f5f5f7; --mute: #98989f; --blue: #0a84ff; --chip: #3a3a3c; --line: rgba(255,255,255,.1); } }
+  body { margin: 0; font-family: 'Pretendard Variable', Pretendard, 'Segoe UI Variable', 'Segoe UI', 'Malgun Gothic', system-ui, sans-serif; background: var(--bg); color: var(--ink); display: flex; align-items: center; justify-content: center; min-height: 100vh; -webkit-font-smoothing: antialiased; letter-spacing: -.01em; }
+  .card { background: var(--card); border-radius: 24px; padding: 40px 48px; max-width: 700px; box-shadow: 0 12px 40px rgba(0,0,0,.12), 0 0 0 1px var(--line); }
+  h1 { margin: 0 0 6px; font-size: 28px; font-weight: 700; letter-spacing: -.03em; }
+  p.sub { margin: 0 0 26px; color: var(--mute); font-size: 15px; }
   ol { margin: 0; padding: 0; list-style: none; counter-reset: s; }
-  li { counter-increment: s; position: relative; padding: 10px 0 10px 50px; font-size: 17px; line-height: 1.6; }
-  li::before { content: counter(s); position: absolute; left: 0; top: 8px; width: 34px; height: 34px; border-radius: 50%; background: #e5322d; color: #fff; font-weight: 800; text-align: center; line-height: 34px; }
-  kbd { background: #f3f4f6; border: 1px solid #d1d5db; border-bottom-width: 2px; border-radius: 6px; padding: 1px 7px; font-family: inherit; font-size: 14px; }
-  b { color: #1d4ed8; }
+  li { counter-increment: s; position: relative; padding: 9px 0 9px 46px; font-size: 16px; line-height: 1.6; }
+  li::before { content: counter(s); position: absolute; left: 0; top: 9px; width: 30px; height: 30px; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 700; font-size: 14px; text-align: center; line-height: 30px; }
+  kbd { background: var(--chip); border-radius: 6px; padding: 1px 8px; font-family: inherit; font-size: 13px; font-weight: 600; }
+  b { color: var(--blue); font-weight: 600; }
+  .note { margin-top: 22px; padding: 14px 16px; border-radius: 14px; background: var(--chip); color: var(--mute); font-size: 13.5px; line-height: 1.6; }
 </style></head>
 <body><div class="card">
-  <h1>📘 매뉴얼 메이커</h1>
+  <h1>매뉴얼 메이커</h1>
   <p class="sub">웹페이지를 눌러가며 작동시키다가, 필요한 순간 캡처해서 매뉴얼 한 장을 완성하세요.</p>
   <ol>
     <li>위쪽 <b>주소창</b>에 사용 설명서를 만들 웹페이지 주소를 입력하고 <kbd>Enter</kbd></li>
     <li>평소처럼 눌러가며 원하는 화면을 만든 뒤 <kbd>Insert</kbd> (또는 오른쪽 <b>화면 캡처</b> 버튼)</li>
     <li>화면을 <b>드래그</b>하면 네모칸과 <b>1번, 2번…</b> 번호가 자동으로 붙고, 설명칸이 생겨요</li>
     <li><kbd>Ctrl</kbd>+<kbd>Enter</kbd> 로 <b>완료</b> → 맨 위에 쌓이고 다시 웹페이지로 돌아옵니다</li>
-    <li>다 끝나면 오른쪽 <b>PDF / PPT / 한글(HWPX)</b> 버튼으로 내보내기</li>
+    <li>다 끝나면 오른쪽 <b>PDF / PPT / 한글(HWPX)</b> 버튼으로 내보내기 (A4 세로 2장씩도 가능)</li>
   </ol>
+  <div class="note">은행처럼 <b>보안프로그램이 필요한 사이트</b>는 크롬에서 열고, 오른쪽 <b>다른 프로그램 화면 찍기</b>(<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd>)를 쓰세요. 그림 파일을 창에 끌어다 놓거나 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> 로 붙여넣어도 페이지가 만들어져요.</div>
 </div></body></html>

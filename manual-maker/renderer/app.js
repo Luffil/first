@@ -244,7 +244,7 @@
     state.tabs.forEach((t, i) => {
       const d = el('div', 'tab' + (i === state.tab ? ' active' : ''));
       d.dataset.i = i; d.title = `${tabLabel(t)}\n${t.url === START ? '' : t.url}\n(Ctrl+${i + 1} 로 이동 · 더블클릭: 이름 바꾸기)`;
-      const x = el('span', 'x', { textContent: '✕', title: '탭 닫기 (Ctrl+W)' });
+      const x = el('span', 'x', { innerHTML: ICX, title: '탭 닫기 (Ctrl+W)' });
       x.addEventListener('click', (e) => { e.stopPropagation(); closeTab(i); });
       d.append(el('span', 'tno', { textContent: i + 1 }), el('span', 'ttl', { textContent: tabLabel(t) }), x);
       d.addEventListener('click', () => switchTab(i));
@@ -278,10 +278,10 @@
   const saveFavs = () => { store.set('mm.favs', JSON.stringify(state.favs)); autosave(true); };
   const favIndex = (url) => state.favs.findIndex((f) => sameUrl(f.url, url));
 
+  const ICX = '<svg class="ico"><use href="#i-x"/></svg>';      // ✕ 아이콘
   function renderFavStar() {
     const t = curTab(), on = !!t && isWebUrl(t.url) && favIndex(t.url) >= 0, b = $('#favStar');
     b.classList.toggle('on', on);
-    $('span', b).textContent = on ? '★' : '☆';
   }
   function renderFavs() {
     const bar = $('#favbar'), box = $('#favs');
@@ -289,7 +289,7 @@
     box.innerHTML = '';
     state.favs.forEach((f, i) => {
       const d = el('div', 'fav', { title: `${f.name}\n${f.url}\n클릭: 이 탭에서 열기 · Ctrl+클릭: 새 탭 · 더블클릭: 이름 바꾸기 · Alt+${i + 1}` });
-      const x = el('span', 'x', { textContent: '✕', title: '즐겨찾기에서 빼기' });
+      const x = el('span', 'x', { innerHTML: ICX, title: '즐겨찾기에서 빼기' });
       x.addEventListener('click', (e) => { e.stopPropagation(); state.favs.splice(i, 1); saveFavs(); renderFavs(); });
       d.append(el('span', 'no', { textContent: i + 1 }), el('span', 'ttl', { textContent: f.name }), x);
       d.addEventListener('click', (e) => (e.ctrlKey ? newTab(f.url) : go(f.url)));
@@ -698,7 +698,7 @@
   function buildThumb(id) {
     const t = el('div', 'thumb', { title: '클릭: 보기 · 더블클릭: 수정 · 끌어서 순서 바꾸기' });
     const tb = el('div', 'tbox'); tb.appendChild(el('img', '', { draggable: false }));
-    const x = el('span', 'tx', { textContent: '✕', title: '이 페이지 삭제 (Ctrl+Delete)' });
+    const x = el('span', 'tx', { innerHTML: ICX, title: '이 페이지 삭제 (Ctrl+Delete)' });
     x.addEventListener('click', (e) => {
       e.stopPropagation();
       if (state.mode === 'edit') { toast('지금 편집 중인 페이지를 먼저 완료(Ctrl+Enter)하거나 취소(Esc)하세요', 'warn'); return; }
@@ -1038,7 +1038,7 @@
     });
     d.append(num, ta);
     if (b.memo) {
-      const x = el('span', 'mx', { textContent: '✕', title: '이 메모 지우기' });
+      const x = el('span', 'mx', { innerHTML: ICX, title: '이 메모 지우기' });
       x.addEventListener('click', () => { state.cur.memos = state.cur.memos.filter((m) => m.id !== b.id); if (state.selBox === b.id) state.selBox = null; pushHist(); renderSheet(); });
       d.appendChild(x);
     }
@@ -1453,6 +1453,13 @@
       },
     };
   }
+  /** 화면 색상 버튼의 아이콘 · 글씨, 그리고 Windows 창 제목줄 색을 지금 선택에 맞춘다 */
+  function syncTheme() {
+    const p = window.__theme.pref();
+    $('#themeBtn use').setAttribute('href', '#i-' + { auto: 'auto', light: 'sun', dark: 'moon' }[p]);
+    $('#themeLbl').textContent = { auto: '자동', light: '밝게', dark: '어둡게' }[p];
+    api.setTheme(p);
+  }
   function setSheet(v) {
     state.sheet = v; store.set('mm.sheet', v); updatePanel();
     toast(v === 'a4x2' ? '내보내기: A4 세로 한 장에 페이지를 위아래 2장씩 넣어요' : '내보내기: 가로 한 장씩 (화면 그대로)');
@@ -1591,7 +1598,8 @@
   /* ───────────────────────── 도움말 ───────────────────────── */
   function buildHelp() {
     const card = $('#help .help-card');
-    card.innerHTML = '<h2>⌨ 단축키 도움말</h2><p class="sub">모든 버튼에는 단축키가 있고, 버튼 오른쪽에 표시돼 있어요. (F1 또는 Esc 로 닫기)</p>';
+    card.innerHTML = '<h2>단축키 도움말</h2><p class="sub">모든 버튼에는 단축키가 있고, 버튼 오른쪽에 표시돼 있어요. (F1 또는 Esc 로 닫기) <span id="verInfo"></span></p>';
+    api.version().then((v) => { const e = $('#verInfo'); if (e) e.textContent = `· 버전 ${v}` + (state.update ? ` (새 버전 ${state.update} 준비됨)` : ''); });
     const cols = el('div', 'help-cols');
     const groups = [];
     SC.SHORTCUTS.forEach((s) => { let g = groups.find((x) => x.n === s.group); if (!g) groups.push(g = { n: s.group, items: [] }); g.items.push(s); });
@@ -1619,6 +1627,8 @@
       '<li>위쪽에 쌓인 페이지를 <b>한 번 클릭</b>하면 <b>보기만</b> 돼요 (← → 로 넘겨 보기). <b>더블클릭</b>이나 <b>Enter</b> 로 수정하고, 카드를 <b>끌어서 순서 바꾸기</b>, <b>✕</b> 로 삭제, 카드 아래쪽 <b>손잡이</b>로 카드 크기 조절 (Ctrl+마우스 휠도 가능).</li>' +
       '<li><b>배경 · 워터마크</b>(Ctrl+Shift+B)에서 로고·글씨 크기와 진하기를 숫자로 입력하고, 미리보기나 편집 화면에서 <b>끌어서</b> 위치를 정해요.</li>' +
       '<li>위쪽 <b>탭</b>으로 은행·엑셀 등 여러 화면을 오가며 캡처할 수 있어요. 탭을 더블클릭하면 이름을 바꿀 수 있어요.</li>' +
+      '<li><b>다른 프로그램 화면 찍기</b>(Ctrl+Shift+E): 은행처럼 보안프로그램이 필요한 사이트는 크롬에서 열고, 이걸 누른 뒤 <b>F8</b> 로 찍어요. 드래그로 영역을 고르고 Enter 는 화면 전체, Esc 는 취소. 그림 파일은 창에 끌어다 놓거나 Ctrl+Shift+V 로 붙여넣어도 돼요.</li>' +
+      '<li>내보내기 전에 <b>종이</b>를 고를 수 있어요: 가로 한 장씩(Alt+Shift+1) / <b>A4 세로 2장씩</b>(Alt+Shift+2, 인쇄용). 화면 색은 <b>Ctrl+Shift+L</b> 로 자동·밝게·어둡게.</li>' +
       '<li><b>☆ 즐겨찾기</b>로 자주 가는 사이트를 넣어 두고 한 번에 이동해요 (Alt+숫자).</li>' +
       '<li>작업·저장·내보내기 파일은 모두 오른쪽 아래 <b>작업 저장 위치</b> 폴더에 모여요. 폴더 째로 복사해 두면 백업이 끝나요.</li></ul>';
     card.appendChild(tips);
@@ -1870,6 +1880,7 @@
       toast(`저장 폴더를 바꿨어요: ${r.dir}` + (r.copied ? ' (지금 작업을 새 폴더로 복사했어요)' : '')
         + (r.insideInstall ? ' ⚠ 설치 폴더 안이라 프로그램을 지울 때 작업 파일도 같이 지워질 수 있어요' : ''), r.insideInstall ? 'warn' : 'ok', { label: '폴더 열기', fn: () => api.dataOpen() });
     },
+    toggleTheme: () => { const t = window.__theme.cycle(); syncTheme(); toast({ auto: '화면 색상: 자동 (Windows 설정을 따라가요)', light: '화면 색상: 밝게', dark: '화면 색상: 어둡게' }[t]); },
     sheetWide: () => setSheet('wide'),
     sheetA4: () => setSheet('a4x2'),
     exportPdf: () => guardBrowse() && doExport('pdf', 'PDF'),
@@ -2016,6 +2027,12 @@
   }, true);
   api.onShortcut((id, combo) => run(id, combo));
   api.onBeforeClose(askQuit);
+  /* 자동 업데이트: 새 버전이 준비되면 알리고, 누르면 지금 작업을 저장한 뒤 다시 시작해서 설치한다 */
+  api.onUpdate(async (kind, v) => {
+    if (kind === 'available') { toast(`새 버전 ${v} 을(를) 받고 있어요 (계속 쓰셔도 돼요)`); return; }
+    state.update = v;
+    toast(`새 버전 ${v} 이(가) 준비됐어요`, 'ok', { label: '지금 다시 시작해서 업데이트', fn: async () => { state.dirty = true; await api.autosaveWrite(projectJson()).catch(() => {}); api.installUpdate(); } });
+  });
   api.onDataDir((info) => { showDataDir(info.dir); if (info.note) toast(info.note, 'warn'); });      // 저장 폴더를 쓸 수 없게 돼서 다른 곳으로 옮겼을 때
 
   $('#manualTitle').addEventListener('input', (e) => {
@@ -2027,6 +2044,7 @@
 
   /* ───────────────────────── 시작 ───────────────────────── */
   buildHelp();
+  syncTheme();
   buildSwatches();
   buildFontSelect();
   labelKeys();

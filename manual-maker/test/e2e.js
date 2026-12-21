@@ -270,7 +270,7 @@ fs.mkdirSync(OUT, { recursive: true });
   await win.waitForFunction(() => window.__mm.state.favs.length === 1);
   assert.match(await win.evaluate(() => window.__mm.state.favs[0].url), /fixture\.html$/, '즐겨찾기 주소');
   assert.equal(await win.evaluate(() => document.querySelector('#favbar').hidden), false, '즐겨찾기 막대 표시');
-  assert.equal(await win.locator('#favStar span').innerText(), '★', '별 표시');
+  assert.ok(await win.locator('#favStar').evaluate((b) => b.classList.contains('on')), '별 표시');
   realKey('ctrl+2');
   await win.waitForFunction(() => window.__mm.state.tab === 1);
   realKey('alt+1');

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, shell, webContents, Menu, desktopCapturer, globalShortcut, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, webContents, Menu, desktopCapturer, globalShortcut, screen, nativeTheme } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const fsp = fs.promises;
@@ -99,6 +99,7 @@ function createWindow() {
     backgroundColor: '#eef0f4',
     title: '매뉴얼 메이커',
     autoHideMenuBar: true,
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#1c1c1e' : '#f5f5f7',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -145,10 +146,31 @@ app.on('web-contents-created', (_e, contents) => {
   });
 });
 
+// ───────────────────────── 자동 업데이트 (설치한 프로그램에서만, GitHub 릴리스의 새 버전을 확인) ─────────────────────────
+// 새 버전이 있으면 조용히 받아 두고, 받기가 끝나면 화면에서 "다시 시작해서 업데이트" 를 물어본다. 실패해도 프로그램 사용에는 영향이 없다.
+let updater = null;
+function initUpdater() {
+  if (!app.isPackaged || TEST_DIR || process.env.MM_NO_UPDATE) return;
+  try {
+    const { autoUpdater } = require('electron-updater');
+    updater = autoUpdater;
+    autoUpdater.autoDownload = true;
+    autoUpdater.autoInstallOnAppQuit = true;
+    const tell = (kind, info) => { if (win && !win.isDestroyed()) win.webContents.send('update', kind, info && info.version); };
+    autoUpdater.on('update-available', (i) => tell('available', i));
+    autoUpdater.on('update-downloaded', (i) => tell('ready', i));
+    autoUpdater.on('error', (e) => console.error('update:', e && e.message));
+    setTimeout(() => autoUpdater.checkForUpdates().catch(() => {}), 8000);      // 시작이 느려지지 않게 조금 뒤에
+  } catch (e) { console.error('update init:', e && e.message); }
+}
+ipcMain.on('update:install', () => { if (updater) { forceClose = true; updater.quitAndInstall(false, true); } });
+ipcMain.handle('app:version', () => app.getVersion());
+
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   initDataDir();
   createWindow();
+  initUpdater();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 app.on('window-all-closed', () => app.quit());
@@ -156,6 +178,7 @@ app.on('will-quit', () => globalShortcut.unregisterAll());
 
 // ───────────────────────── IPC ─────────────────────────
 ipcMain.on('toggle-fullscreen', () => { if (win) win.setFullScreen(!win.isFullScreen()); });
+ipcMain.on('theme', (_e, p) => { nativeTheme.themeSource = p === 'light' || p === 'dark' ? p : 'system'; if (win) win.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#1c1c1e' : '#f5f5f7'); });
 ipcMain.on('set-mode', (_e, m) => { mode = m === 'edit' ? 'edit' : 'browse'; });
 
 // ───────────────────────── 다른 프로그램 화면 캡처 (크롬 · 탐색기 · 바탕화면 …) ─────────────────────────

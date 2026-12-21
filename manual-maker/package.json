@@ -1,7 +1,7 @@
 {
   "name": "manual-maker",
   "productName": "매뉴얼 메이커",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "웹페이지를 감싸서 화면을 캡처하고, 번호 박스와 설명을 붙여 PDF / PPT / HWPX 매뉴얼을 만드는 프로그램",
   "main": "main.js",
   "private": true,
@@ -9,10 +9,11 @@
     "start": "electron .",
     "start:linux": "electron . --no-sandbox",
     "test": "node test/unit.js && node test/export.js",
-    "test:e2e": "xvfb-run -a node test/e2e.js && xvfb-run -a node test/features.js && xvfb-run -a node test/fallback.js",
+    "test:e2e": "xvfb-run -a node test/e2e.js && xvfb-run -a node test/features.js && xvfb-run -a node test/external.js && xvfb-run -a node test/theme.js && xvfb-run -a node test/fallback.js",
     "dist": "electron-builder --win"
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "jszip": "^3.10.1",
     "pptxgenjs": "^4.0.1"
   },
@@ -26,6 +27,7 @@
     "files": [
       "main.js",
       "preload.js",
+      "overlay-preload.js",
       "src/**",
       "renderer/**",
       "export/**",
@@ -61,6 +63,14 @@
     "electronLanguages": [
       "ko",
       "en-US"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Luffil",
+        "repo": "first",
+        "releaseType": "release"
+      }
     ]
   }
 }
