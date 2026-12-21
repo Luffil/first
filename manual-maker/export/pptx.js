@@ -1,17 +1,18 @@
 // PPT 내보내기 — 16:9 한 장에 한 페이지(기본), 또는 A4 세로 한 장에 위아래 2장(model.sheet === 'a4x2').
 // 제목·설명·네모칸·글상자·화살표·워터마크가 모두 PowerPoint 도형이라 PowerPoint 에서 바로 고칠 수 있다.
 const PptxGenJS = require('pptxgenjs');
-const { styleOf, textOf, sheetsOf } = require('./util.js');
+const { styleOf, textOf, sheetsOf, CELL_LINE } = require('./util.js');
 /** 글씨 모양 → pptxgenjs 글자 옵션 */
 const runOpts = (t) => ({ fontFace: t.face, bold: t.bold, italic: t.italic, underline: t.underline ? { style: 'sng' } : undefined, strike: t.strike ? 'sngStrike' : undefined });
 
 const FONT = 'Malgun Gothic';
+const PX_PER_IN = 96;
 const hex = (c) => c.replace('#', '').toUpperCase();
 const b64 = (d) => d.replace(/^data:/, '');
 
 /** 페이지 좌표(1280×720 기준 px) → 종이 위 인치. k 배로 줄여 (ox, oy)px 에 놓는다 (기본: 그대로) */
 function mapper({ k, ox, oy }) {
-  const X = (v) => (ox + v * k) / 96, Y = (v) => (oy + v * k) / 96, D = (v) => (v * k) / 96;
+  const X = (v) => (ox + v * k) / PX_PER_IN, Y = (v) => (oy + v * k) / PX_PER_IN, D = (v) => (v * k) / PX_PER_IN;
   return { X, Y, D, F: (pt) => Math.max(1, pt * k), LW: (w) => Math.max(0.25, w * k), k };
 }
 
@@ -42,7 +43,7 @@ function addShapes(pptx, s, shapes, N, m) {
 function drawPage(pptx, s, model, c, ctx) {
   const { S, T, N, a4 } = ctx, p = c.p, m = mapper(c), { X, Y, D, F, LW } = m;
   if (a4) {            // 한 칸 = 작은 한 장: 배경색 + 테두리를 직접 그린다 (종이 자체는 흰색)
-    s.addShape(pptx.ShapeType.rect, { x: X(0), y: Y(0), w: D(model.W), h: D(model.H), fill: { color: hex(S.bgColor) }, line: { color: 'CFD4DC', width: 0.75 } });
+    s.addShape(pptx.ShapeType.rect, { x: X(0), y: Y(0), w: D(model.W), h: D(model.H), fill: { color: hex(S.bgColor) }, line: { color: hex(CELL_LINE), width: 0.75 } });
   }
   if (S.bgImage) s.addImage({ data: b64(S.bgImage), x: X(0), y: Y(0), w: D(model.W), h: D(model.H) });
   if (p.title) {
@@ -76,7 +77,7 @@ async function exportPptx(model, file) {
   const SH = sheetsOf(model);
   const ctx = { S: styleOf(model), T: textOf(model).title, N: textOf(model).note, a4: SH.a4 };
   const pptx = new PptxGenJS();
-  pptx.defineLayout({ name: 'MANUAL', width: SH.W / 96, height: SH.H / 96 });
+  pptx.defineLayout({ name: 'MANUAL', width: SH.W / PX_PER_IN, height: SH.H / PX_PER_IN });
   pptx.layout = 'MANUAL';
   pptx.title = model.title;
   pptx.subject = model.title;

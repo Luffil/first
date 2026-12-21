@@ -784,48 +784,67 @@
     flash();
     startPageFromImage(id, r);
   }
-  /** 캡처 · 불러오기 · 붙여넣기 결과(r = { png, width, height, saved … })로 새 페이지를 만들어 편집을 시작한다 */
-  function startPageFromImage(id, r) {
-    const page = { id, title: nextTitle(), layout: state.defaultLayout, imgW: r.width, imgH: r.height, boxes: [] };
+  /** 캡처 · 불러오기 · 붙여넣기 결과(r = { png, width, height, saved … })로 새 페이지를 만든다 (저장 폴더에 못 썼으면 알려 준다) */
+  function pageFromImage(id, r) {
+    const page = { id, title: nextTitle(), layout: state.defaultLayout, imgW: r.width, imgH: r.height, boxes: [], items: [], memos: [] };
     setPageBlob(page, new Blob([r.png], { type: 'image/png' }));
-    if (!r.saved) {            // 이미지 파일을 저장하지 못했어도 캡처는 계속한다 — 나중에 다시 저장해 보고, 안 되면 Ctrl+S 파일에 그림까지 담긴다
+    if (!r.saved) {            // 이미지 파일을 저장하지 못했어도 계속한다 — 나중에 다시 저장해 보고, 안 되면 Ctrl+S 파일에 그림까지 담긴다
       page.unsaved = true;
-      toast(`캡처는 됐지만 이미지를 저장 폴더에 쓰지 못했어요 (${r.saveError}). 저장 폴더를 바꿔 보세요 (Ctrl+Shift+D). 그동안은 Ctrl+S 로 저장하면 그림까지 파일에 담겨요`, 'warn');
+      toast(`그림은 가져왔지만 저장 폴더에 쓰지 못했어요 (${r.saveError}). 저장 폴더를 바꿔 보세요 (Ctrl+Shift+D). 그동안은 Ctrl+S 로 저장하면 그림까지 파일에 담겨요`, 'warn');
     } else if (r.fallback) {
       toast(`저장 폴더에 이미지를 쓰지 못해 프로그램 폴더에 대신 저장했어요 (${r.primaryError}). 저장 폴더를 확인해 주세요 (Ctrl+Shift+D)`, 'warn');
     }
-    enterEdit(page, -1);
+    return page;
+  }
+  /** 새 페이지를 만들어 바로 편집을 시작한다 */
+  function startPageFromImage(id, r) {
+    enterEdit(pageFromImage(id, r), -1);
     if (r.saved && !r.fallback) toast('캡처 완료! 화면을 드래그해서 네모칸을 그리세요 (번호는 자동으로 붙어요)', 'ok');   // 경고가 있으면 위의 경고 알림을 남긴다
   }
-  /** 그림 한 장(파일 · 클립보드 · 끌어놓기)을 PNG 로 맞춰 저장하고 { png, width, height, saved … } 로 돌려준다 */
+  const isPng = (u8) => u8.length > 8 && u8[0] === 0x89 && u8[1] === 0x50 && u8[2] === 0x4e && u8[3] === 0x47;
+  /** 그림 한 장(파일 · 클립보드 · 끌어놓기)을 PNG 로 저장하고 { png, width, height, saved … } 로 돌려준다 (PNG 는 원본 그대로, 나머지는 PNG 로 바꿔서) */
   async function imageToResult(id, blob) {
     const bmp = await createImageBitmap(blob);
-    const c = document.createElement('canvas');
-    c.width = bmp.width; c.height = bmp.height;
-    c.getContext('2d').drawImage(bmp, 0, 0);
-    bmp.close();
-    const png = new Uint8Array(await (await new Promise((res) => c.toBlob(res, 'image/png'))).arrayBuffer());
-    const w = await api.imageWrite(id, png);
-    return { png, width: c.width, height: c.height, saved: w.ok, fallback: w.fallback, primaryError: w.primaryError, saveError: w.error };
-  }
-  /** 여러 장이면 바로 페이지로 쌓고(편집은 카드를 눌러서), 한 장이면 바로 편집을 시작한다 */
-  async function addImages(blobs) {
-    if (state.mode !== 'browse' || !blobs.length) return;
-    busy(true, '그림을 불러오는 중…');
-    let made = 0;
     try {
-      for (let i = 0; i < blobs.length; i++) {
-        const id = uid();
-        let r;
-        try { r = await imageToResult(id, blobs[i]); } catch (e) { toast(`${i + 1}번째 그림을 읽지 못했어요 (그림 파일이 아니거나 깨졌어요)`, 'warn'); continue; }
-        if (blobs.length === 1) { busy(false); startPageFromImage(id, r); return; }
-        const page = { id, title: nextTitle(), layout: state.defaultLayout, imgW: r.width, imgH: r.height, boxes: [], items: [], memos: [], unsaved: !r.saved };
-        setPageBlob(page, new Blob([r.png], { type: 'image/png' }));
+      const raw = new Uint8Array(await blob.arrayBuffer());
+      let png = raw;
+      if (!isPng(raw)) {
+        const c = document.createElement('canvas');
+        c.width = bmp.width; c.height = bmp.height;
+        c.getContext('2d').drawImage(bmp, 0, 0);
+        png = new Uint8Array(await (await new Promise((res) => c.toBlob(res, 'image/png'))).arrayBuffer());
+        c.width = c.height = 0;
+      }
+      const w = await api.imageWrite(id, png);
+      return { png, width: bmp.width, height: bmp.height, saved: w.ok, fallback: w.fallback, primaryError: w.primaryError, saveError: w.error };
+    } finally { bmp.close(); }
+  }
+  /** 그림들(Blob 이거나 Blob 을 돌려주는 함수)을 페이지로: 한 장이면 바로 편집, 여러 장이면 한 장씩 읽어 바로 쌓는다 (편집은 카드를 두 번 눌러서) */
+  async function addImages(sources) {
+    if (state.mode !== 'browse' || !sources.length) return;
+    const load = async (src, i) => {
+      const id = uid();
+      try { return { id, r: await imageToResult(id, typeof src === 'function' ? await src() : src) }; }
+      catch (e) { toast(`${i + 1}번째 그림을 읽지 못했어요 (그림 파일이 아니거나 깨졌어요)`, 'warn'); return null; }
+    };
+    busy(true, '그림을 불러오는 중…');
+    try {
+      if (sources.length === 1) {
+        const one = await load(sources[0], 0);
+        busy(false);
+        if (one) startPageFromImage(one.id, one.r);
+        return;
+      }
+      let made = 0;
+      for (let i = 0; i < sources.length; i++) {
+        const one = await load(sources[i], i);
+        if (!one) continue;
+        const page = pageFromImage(one.id, one.r);
         page.thumb = await makeThumb(page);
         state.project.pages.push(page); state.lastTitle = page.title; made++;
       }
+      if (made) { state.sel = state.project.pages.length - 1; renderStrip(); updatePanel(); autosave(); toast(`그림 ${made}장을 페이지로 쌓았어요. 카드를 두 번 누르면 수정할 수 있어요`, 'ok'); }
     } finally { busy(false); }
-    if (made) { state.sel = state.project.pages.length - 1; renderStrip(); updatePanel(); autosave(); toast(`그림 ${made}장을 페이지로 쌓았어요. 카드를 두 번 누르면 수정할 수 있어요`, 'ok'); }
   }
 
   async function enterEdit(page, index) {
@@ -1722,7 +1741,7 @@
     },
     importImage: async () => {
       const files = await api.pickImages();
-      await addImages(files.map((f) => new Blob([f.bytes])));
+      await addImages(files.map((f) => async () => new Blob([await api.readPicked(f.path)])));
     },
     pasteImage: async () => {
       let blob = null;      // Win+Shift+S 등 다른 캡처 도구로 복사한 그림도 붙여넣을 수 있다
@@ -1952,8 +1971,13 @@
   /* 그림 파일을 창에 끌어다 놓으면 페이지로 만든다 */
   document.addEventListener('dragover', (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
   document.addEventListener('drop', (e) => {
-    const fl = e.dataTransfer ? [...e.dataTransfer.files].filter((f) => /^image\//.test(f.type)) : [];
-    if (fl.length) { e.preventDefault(); addImages(fl); }
+    const all = e.dataTransfer ? [...e.dataTransfer.files] : [];
+    if (!all.length) return;
+    e.preventDefault();
+    const fl = all.filter((f) => /^image\//.test(f.type));
+    if (!fl.length) toast('그림 파일(PNG · JPG 등)만 끌어다 놓을 수 있어요', 'warn');
+    else if (state.mode !== 'browse') toast('그림을 페이지로 만들려면 먼저 웹페이지 화면으로 돌아오세요 (완료 또는 취소)', 'warn');
+    else addImages(fl);
   });
 
   /* ── 작업 환경(탭 · 주소 · 즐겨찾기 · 설정)을 저장 파일에 같이 담아, 불러오면 이어서 쓸 수 있게 ── */

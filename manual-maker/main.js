@@ -32,6 +32,7 @@ const errText = (e) => `${e && e.code ? e.code + ': ' : ''}${e && e.message ? e.
 /** 이미지 한 장을 파일로 저장. 반환: { ok, fallback(대신 저장했는지), primaryError, error } */
 async function saveImageFile(id, buf) {
   const res = { ok: false, fallback: false };
+  if (!idOk(id)) { res.error = '잘못된 이미지 이름'; return res; }
   for (const [i, dir] of imgDirs().entries()) {
     try {
       fs.mkdirSync(dir, { recursive: true });
@@ -41,6 +42,11 @@ async function saveImageFile(id, buf) {
     } catch (e) { if (i === 0) res.primaryError = errText(e); res.error = errText(e); }
   }
   return res;
+}
+/** 캡처 결과를 화면에 돌려주는 꼴: 그림 바이너리 + 크기 + 파일 저장 결과 (저장에 실패해도 캡처는 계속된다) */
+async function captureResult(id, png, size) {
+  const saved = await saveImageFile(id, png);
+  return { png, width: size.width, height: size.height, saved: saved.ok, fallback: saved.fallback, primaryError: saved.primaryError, saveError: saved.error };
 }
 async function readImageFile(id) {
   for (const dir of imgDirs()) { try { return await fsp.readFile(path.join(dir, `${id}.png`)); } catch (e) { /* 다음 폴더 */ } }
@@ -93,13 +99,13 @@ function ensureDataDir() {
 
 // ─────────── 창 · 종료 전 저장 확인 ───────────
 let forceClose = false, closeAck = null;
+const winBg = () => (nativeTheme.shouldUseDarkColors ? '#1c1c1e' : '#f5f5f7');
 function createWindow() {
   win = new BrowserWindow({
     width: 1600, height: 960, minWidth: 1100, minHeight: 700,
-    backgroundColor: '#eef0f4',
     title: '매뉴얼 메이커',
     autoHideMenuBar: true,
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#1c1c1e' : '#f5f5f7',
+    backgroundColor: winBg(),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -111,6 +117,7 @@ function createWindow() {
   });
   if (!TEST_DIR) win.maximize();   // 처음부터 화면을 꽉 채워 웹페이지가 더 넓게 보이게
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  win.webContents.on('will-navigate', (e) => e.preventDefault());       // 파일을 창에 잘못 끌어다 놓아도 프로그램 화면이 그 파일로 바뀌지 않게
   // 창을 닫으려 하면 먼저 화면에 "저장할까요?" 를 묻게 한다 (화면이 응답하지 않으면 3초 뒤 그냥 닫는다)
   win.on('close', (e) => {
     if (forceClose || !win || win.webContents.isDestroyed()) return;
@@ -148,22 +155,24 @@ app.on('web-contents-created', (_e, contents) => {
 
 // ───────────────────────── 자동 업데이트 (설치한 프로그램에서만, GitHub 릴리스의 새 버전을 확인) ─────────────────────────
 // 새 버전이 있으면 조용히 받아 두고, 받기가 끝나면 화면에서 "다시 시작해서 업데이트" 를 물어본다. 실패해도 프로그램 사용에는 영향이 없다.
-let updater = null;
+let updater = null, updateReady = false;
 function initUpdater() {
   if (!app.isPackaged || TEST_DIR || process.env.MM_NO_UPDATE) return;
-  try {
-    const { autoUpdater } = require('electron-updater');
-    updater = autoUpdater;
-    autoUpdater.autoDownload = true;
-    autoUpdater.autoInstallOnAppQuit = true;
-    const tell = (kind, info) => { if (win && !win.isDestroyed()) win.webContents.send('update', kind, info && info.version); };
-    autoUpdater.on('update-available', (i) => tell('available', i));
-    autoUpdater.on('update-downloaded', (i) => tell('ready', i));
-    autoUpdater.on('error', (e) => console.error('update:', e && e.message));
-    setTimeout(() => autoUpdater.checkForUpdates().catch(() => {}), 8000);      // 시작이 느려지지 않게 조금 뒤에
-  } catch (e) { console.error('update init:', e && e.message); }
+  const tell = (kind, info) => { if (win && !win.isDestroyed()) win.webContents.send('update', kind, info && info.version); };
+  setTimeout(() => {                                  // 시작이 느려지지 않게 조금 뒤에 불러서 확인한다
+    try {
+      const { autoUpdater } = require('electron-updater');
+      updater = autoUpdater;
+      autoUpdater.autoDownload = true;
+      autoUpdater.autoInstallOnAppQuit = true;
+      autoUpdater.on('update-available', (i) => tell('available', i));
+      autoUpdater.on('update-downloaded', (i) => { updateReady = true; tell('ready', i); });
+      autoUpdater.on('error', (e) => console.error('update:', e && e.message));
+      autoUpdater.checkForUpdates().catch(() => {});
+    } catch (e) { console.error('update init:', e && e.message); }
+  }, 8000);
 }
-ipcMain.on('update:install', () => { if (updater) { forceClose = true; updater.quitAndInstall(false, true); } });
+ipcMain.on('update:install', () => { if (updater && updateReady) { forceClose = true; updater.quitAndInstall(false, true); } });
 ipcMain.handle('app:version', () => app.getVersion());
 
 app.whenReady().then(() => {
@@ -178,7 +187,8 @@ app.on('will-quit', () => globalShortcut.unregisterAll());
 
 // ───────────────────────── IPC ─────────────────────────
 ipcMain.on('toggle-fullscreen', () => { if (win) win.setFullScreen(!win.isFullScreen()); });
-ipcMain.on('theme', (_e, p) => { nativeTheme.themeSource = p === 'light' || p === 'dark' ? p : 'system'; if (win) win.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#1c1c1e' : '#f5f5f7'); });
+// 화면 색은 프로그램 화면(CSS)만 바꾼다. nativeTheme.themeSource 를 바꾸면 캡처할 웹페이지의 다크모드 설정까지 달라지므로 건드리지 않는다.
+ipcMain.on('theme', (_e, p) => { if (win) win.setBackgroundColor(p === 'dark' ? '#1c1c1e' : p === 'light' ? '#f5f5f7' : winBg()); });
 ipcMain.on('set-mode', (_e, m) => { mode = m === 'edit' ? 'edit' : 'browse'; });
 
 // ───────────────────────── 다른 프로그램 화면 캡처 (크롬 · 탐색기 · 바탕화면 …) ─────────────────────────
@@ -186,27 +196,31 @@ ipcMain.on('set-mode', (_e, m) => { mode = m === 'edit' ? 'edit' : 'browse'; });
 // 단축키는 이 대기 중에만 가로챈다 (다른 프로그램의 Insert / Esc 를 평소에 빼앗지 않는다).
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let extBusy = false;
-function waitTrigger(hint) {
+const WAKE = ['restore', 'maximize', 'show', 'focus'];      // 작업 표시줄에서 프로그램 창을 다시 열 때 (최대화된 창은 restore 가 아니라 maximize 로 돌아온다)
+function waitTrigger() {
   return new Promise((resolve) => {
+    let settledWait = false;
     const keys = ['F8', 'Insert'];
+    const timer = setTimeout(() => finish('cancel'), 3 * 60 * 1000);     // 아무 것도 안 누르면 3분 뒤 알아서 풀어 준다 (Esc · F8 을 계속 빼앗지 않게)
     const finish = (v) => {
+      clearTimeout(timer); settledWait = true;
       keys.concat('Escape').forEach((k) => { try { globalShortcut.unregister(k); } catch (e) { /* 무시 */ } });
-      if (win) win.removeListener('restore', onRestore);
+      if (win) WAKE.forEach((ev) => win.removeListener(ev, onRestore));
       resolve(v);
     };
     const onRestore = () => finish('cancel');                 // 작업 표시줄에서 프로그램 창을 다시 열면 취소
     const okKeys = keys.filter((k) => { try { return globalShortcut.register(k, () => finish('go')); } catch (e) { return false; } });
-    let esc = false; try { esc = globalShortcut.register('Escape', () => finish('cancel')); } catch (e) { /* 무시 */ }
+    try { globalShortcut.register('Escape', () => finish('cancel')); } catch (e) { /* 무시 */ }
     if (!okKeys.length) { finish('nokey'); return; }
-    if (win) win.once('restore', onRestore);
-    void esc;
+    if (win) setTimeout(() => { if (!settledWait) WAKE.forEach((ev) => win.once(ev, onRestore)); }, 600);   // 내리는 동작 자체가 일으키는 이벤트는 건너뛴다
   });
 }
 async function grabDisplay(display) {
   const sf = display.scaleFactor || 1;
   const size = { width: Math.max(1, Math.round(display.size.width * sf)), height: Math.max(1, Math.round(display.size.height * sf)) };
   const srcs = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: size });
-  const s = srcs.find((x) => String(x.display_id) === String(display.id)) || srcs[0];
+  const idx = screen.getAllDisplays().findIndex((d) => d.id === display.id);
+  const s = srcs.find((x) => String(x.display_id) === String(display.id)) || srcs[idx] || srcs[0];
   if (!s || s.thumbnail.isEmpty()) throw new Error('화면을 가져오지 못했어요. 화면 캡처가 막혀 있을 수 있어요.');
   return s.thumbnail;
 }
@@ -220,8 +234,10 @@ function selectRegion(display, img) {
     });
     ov.setAlwaysOnTop(true, 'screen-saver');
     let settled = false;
+    const timer = setTimeout(() => finish(null), 3 * 60 * 1000);      // 화면이 멈추거나 방치돼도 전체 화면 창이 남지 않게
     const finish = (v) => {
       if (settled) return; settled = true;
+      clearTimeout(timer);
       ipcMain.removeListener('ov:done', onDone);
       if (!ov.isDestroyed()) ov.destroy();
       resolve(v);
@@ -229,9 +245,10 @@ function selectRegion(display, img) {
     const onDone = (e, v) => { if (e.sender === ov.webContents) finish(v); };
     ipcMain.on('ov:done', onDone);
     ov.on('closed', () => finish(null));
+    ov.webContents.on('render-process-gone', () => finish(null));
     ov.loadFile(path.join(__dirname, 'renderer', 'overlay.html')).then(() => {
-      ov.webContents.send('ov:init', img.toPNG());
-      ov.show(); ov.focus();
+      ov.webContents.send('ov:init', img.resize({ width: b.width, quality: 'good' }).toJPEG(88));      // 보여 주기만 하므로 화면 크기 JPEG 면 충분 (원본은 여기서 자르기용으로 보관)
+      ov.setBounds(b); ov.show(); ov.focus();
     }).catch(() => finish(null));
   });
 }
@@ -246,7 +263,7 @@ ipcMain.handle('ext:capture', async (_e, id) => {
     await hint.loadFile(path.join(__dirname, 'renderer', 'hint.html'));
     hint.showInactive();
     win.minimize();
-    const t = await waitTrigger(hint);
+    const t = await waitTrigger();
     if (!hint.isDestroyed()) hint.destroy();
     hint = null;
     if (t === 'nokey') return { error: '단축키(F8 / Insert)를 다른 프로그램이 쓰고 있어요. 그 프로그램을 끄고 다시 해 보세요.' };
@@ -263,8 +280,7 @@ ipcMain.handle('ext:capture', async (_e, id) => {
         width: Math.min(sz.width, Math.max(1, Math.round(sel.w * kx))), height: Math.min(sz.height, Math.max(1, Math.round(sel.h * ky))) });
     }
     const size = out.getSize(), png = out.toPNG();
-    const saved = idOk(id) ? await saveImageFile(id, png) : { ok: false, error: '잘못된 이미지 이름' };
-    return { png, width: size.width, height: size.height, saved: saved.ok, fallback: saved.fallback, primaryError: saved.primaryError, saveError: saved.error };
+    return captureResult(id, png, size);
   } catch (e) {
     return { error: String((e && e.message) || e) };
   } finally {
@@ -273,16 +289,21 @@ ipcMain.handle('ext:capture', async (_e, id) => {
     if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
   }
 });
-// 그림 파일 고르기 (클립보드 그림은 화면에서 직접 읽는다)
+// 그림 파일 고르기 (클립보드 그림은 화면에서 직접 읽는다). 방금 고른 파일만 화면이 읽을 수 있다.
+const pickedFiles = new Set();
 ipcMain.handle('image:pick', async () => {
   const r = TEST_DIR && process.env.MM_TEST_IMAGES      // 자동 테스트: 대화상자 없이 이 파일들을 고른 것으로 본다
     ? { canceled: false, filePaths: process.env.MM_TEST_IMAGES.split('|') }
     : await dialog.showOpenDialog(win, { title: '그림 파일 불러오기', properties: ['openFile', 'multiSelections'], filters: [{ name: '그림', extensions: ['png', 'jpg', 'jpeg', 'bmp', 'gif', 'webp'] }] });
   if (r.canceled) return [];
+  pickedFiles.clear();
   const out = [];
-  for (const f of r.filePaths.slice(0, 30)) { try { const st = await fsp.stat(f); if (st.size <= 60 * 1024 * 1024) out.push({ name: path.basename(f), bytes: await fsp.readFile(f) }); } catch (e) { /* 건너뜀 */ } }
+  for (const f of r.filePaths.slice(0, 30)) {
+    try { if ((await fsp.stat(f)).size <= 60 * 1024 * 1024) { pickedFiles.add(f); out.push({ path: f, name: path.basename(f) }); } } catch (e) { /* 건너뜀 */ }
+  }
   return out;
 });
+ipcMain.handle('image:file', async (_e, f) => (pickedFiles.delete(f) ? fsp.readFile(f) : null));     // 한 장씩 읽는다 (여러 장을 한꺼번에 메모리에 올리지 않게)
 
 // 웹페이지 화면을 PNG 로 캡처 → 이미지 폴더에 바로 저장하고, 화면에는 바이너리 그대로 넘긴다 (base64 변환 없음)
 ipcMain.handle('capture', async (_e, wcId, id) => {
@@ -292,12 +313,9 @@ ipcMain.handle('capture', async (_e, wcId, id) => {
   const size = img.getSize();
   if (!size.width || !size.height) throw new Error('캡처된 화면이 비어 있습니다.');
   const png = img.toPNG();
-  // 이미지 저장에 실패해도 캡처는 계속된다 (화면에는 바이너리를 그대로 돌려주고, 저장 결과만 알려 준다)
-  const saved = idOk(id) ? await saveImageFile(id, png) : { ok: false, error: '잘못된 이미지 이름' };
-  return { png, width: size.width, height: size.height, saved: saved.ok, fallback: saved.fallback, primaryError: saved.primaryError, saveError: saved.error };
+  return captureResult(id, png, size);
 });
 ipcMain.handle('image:write', async (_e, id, bytes) => {
-  if (!idOk(id)) return { ok: false, error: '잘못된 이미지 이름' };
   return saveImageFile(id, Buffer.from(bytes));
 });
 ipcMain.handle('image:read', async (_e, id) => {

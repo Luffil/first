@@ -237,7 +237,6 @@ kbd + kbd { margin-left: 3px; }
 .nums label { display: flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
 .nums input[type="number"] { width: 70px; padding: 5px 8px; font: 600 13px var(--font); font-variant-numeric: tabular-nums; }
 .nums .btn { padding: 5px 9px; font-size: 12.5px; }
-.trio { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
 #wmTxtColorSw { display: inline-block; width: 13px; height: 13px; border-radius: 50%; box-shadow: 0 0 0 1px var(--line-2); vertical-align: -2px; background: conic-gradient(#111827 0 50%, #fff 0); }
 .prev { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px var(--line-2); }
 .prev .pv-bg { position: absolute; inset: 0; background-size: cover; background-position: center; }
@@ -263,8 +262,6 @@ kbd + kbd { margin-left: 3px; }
 #symMenu .sym:hover { background: var(--blue-soft); color: var(--blue); }
 
 /* ── 만드는 매뉴얼 페이지(시트) 안쪽 — 내보내기 결과와 같은 모양이라 화면 테마와 상관없이 그대로 ── */
-#sheetHost { outline: none; position: absolute; inset: 0; padding: 14px; display: flex; align-items: center; justify-content: center; }
-#sheetScale { position: relative; box-shadow: 0 6px 28px rgba(15,23,42,.28); background: #fff; flex: none; }
 #sheet { --title-c: #111827; --foot-c: #6b7280; --t-font: var(--font); --t-weight: 800; --t-style: normal; --t-deco: none; --n-font: var(--font); --n-weight: 400; --n-style: normal; --n-deco: none; --n-color: #111827; position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; background: #fff; overflow: hidden; font-family: var(--font); }
 #sheet .sh-title { position: absolute; border: 0; border-bottom: 2px dashed transparent; background: transparent; font-family: var(--t-font); font-weight: var(--t-weight); font-style: var(--t-style); text-decoration: var(--t-deco); color: var(--title-c); padding: 0; outline: none; }
 #sheet .sh-title:hover { border-bottom-color: #d0d5dd; }
@@ -312,7 +309,7 @@ kbd + kbd { margin-left: 3px; }
 .arrows .ah { fill: #fff; stroke: var(--c); pointer-events: all; cursor: crosshair; }
 .arrows .sel-ring { fill: none; stroke: #fff; opacity: .8; }
 .note.memo .numin { background: var(--c); cursor: default; font-size: 17px; }
-.note .mx { position: absolute; right: 7px; top: 5px; width: 18px; height: 18px; line-height: 17px; text-align: center; border-radius: 50%; color: #9ca3af; font-size: 11px; cursor: pointer; }
+.note .mx { position: absolute; right: 7px; top: 5px; width: 18px; height: 18px; border-radius: 50%; color: var(--faint); cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .sh-wm img, .pv-wm img { width: 100%; height: 100%; display: block; pointer-events: none; }
 .sh-wm .wmt, .pv-wm .wmt { white-space: nowrap; display: block; pointer-events: none; }
 #app[data-mode="edit"] #sheet .sh-wm { pointer-events: auto; cursor: move; }

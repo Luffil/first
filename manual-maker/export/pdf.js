@@ -3,19 +3,20 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { esc, styleOf, textOf, cssDeco, FONT, sheetsOf } = require('./util.js');
+const { esc, styleOf, textOf, cssDeco, FONT, sheetsOf, CELL_LINE } = require('./util.js');
 const box = (r) => `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;`;
 
 function buildHtml(model) {
   const font = FONT, S = styleOf(model), T = textOf(model).title, N = textOf(model).note;
   const SH = sheetsOf(model);
-  const pageHtml = (p) => {
+  const pageHtml = (c) => {
+    const p = c.p;
     const notes = p.notes.map((n) => `
       <div class="note" style="${box(n)}">
         <div class="badge" style="left:${n.badge.x - n.x}px;top:${n.badge.y - n.y}px;background:${n.color}">${esc(n.num)}</div>
         <div class="ntext" style="left:${n.textRect.x - n.x}px;top:${n.textRect.y - n.y}px;width:${n.textRect.w}px;height:${n.textRect.h}px;font-size:${n.fs}px${n.st ? `;font-family:${n.st.css};font-weight:${n.st.bold ? 700 : 400};font-style:${n.st.italic ? 'italic' : 'normal'};text-decoration:${cssDeco(n.st)};color:${n.st.color}` : ''}">${esc(n.text)}</div>
       </div>`).join('');
-    return `<div class="pg">
+    return `<div class="pg" style="left:${c.ox}px;top:${c.oy}px;transform:scale(${c.k})">
       ${S.bgImage ? `<img class="bgimg" style="left:0;top:0;width:100%;height:100%" src="${S.bgImage}">` : ''}
       ${p.title ? `<div class="title" style="${box(p.titleRect)}">${esc(p.title)}</div>` : ''}
       <img class="fig" style="${box(p.img)}" src="${p.image}">
@@ -25,14 +26,13 @@ function buildHtml(model) {
     </div>`;
   };
   // 한 쪽 = 가로형 페이지 1장(기본) 또는 A4 세로 한 장에 위아래 2장
-  const pages = SH.sheets.map((cells) => `<section class="sheet">${cells.map((c) => `<div class="cell" style="left:${c.ox}px;top:${c.oy}px;${c.k === 1 ? '' : `transform:scale(${c.k});`}">${pageHtml(c.p)}</div>`).join('')}</section>`).join('\n');
+  const pages = SH.sheets.map((cells) => `<section class="sheet">${cells.map(pageHtml).join('')}</section>`).join('\n');
   return `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${esc(model.title)}</title><style>
     @page { size: ${SH.W}px ${SH.H}px; margin: 0; }
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; background: #fff; font-family: ${font}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .sheet { position: relative; width: ${SH.W}px; height: ${SH.H}px; overflow: hidden; page-break-after: always; break-after: page; background: ${SH.a4 ? '#fff' : S.bgColor}; }
-    .cell { position: absolute; width: ${model.W}px; height: ${model.H}px; transform-origin: 0 0; ${SH.a4 ? 'outline: 1px solid #cfd4dc;' : ''} }
-    .pg { position: relative; width: ${model.W}px; height: ${model.H}px; overflow: hidden; background: ${S.bgColor}; }
+    .sheet { position: relative; width: ${SH.W}px; height: ${SH.H}px; overflow: hidden; page-break-after: always; break-after: page; background: #fff; }
+    .pg { position: absolute; width: ${model.W}px; height: ${model.H}px; overflow: hidden; transform-origin: 0 0; background: ${S.bgColor}; ${SH.a4 ? `outline: 1px solid ${CELL_LINE};` : ''} }
     .sheet:last-child { page-break-after: auto; break-after: auto; }
     .pg > * { position: absolute; }
     .title { font-family: ${T.css}; font-weight: ${T.bold ? 800 : 400}; font-style: ${T.italic ? 'italic' : 'normal'}; text-decoration: ${cssDeco(T)}; font-size: ${model.titleSize || 26}px; line-height: 46px; color: ${T.color}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -47,7 +47,7 @@ function buildHtml(model) {
 async function exportPdf(model, file, BrowserWindow) {
   const tmp = path.join(os.tmpdir(), `manual-maker-${process.pid}-${Date.now()}.html`);
   fs.writeFileSync(tmp, buildHtml(model));
-  const win = new BrowserWindow({ show: false, width: Math.round(model.W), height: Math.round(model.H), webPreferences: { sandbox: true, javascript: false } });
+  const win = new BrowserWindow({ show: false, width: model.W, height: model.H, webPreferences: { sandbox: true, javascript: false } });
   try {
     await win.loadFile(tmp);
     // 이미지 디코딩이 끝날 때까지 한 박자 쉰다

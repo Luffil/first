@@ -98,7 +98,7 @@ const model = {
   const m3 = { ...model, sheet: 'a4x2', pages: [1, 2, 3].map((no) => ({ ...model.pages[0], no, total: 3 })) };
   const ahtml = buildHtml(m3);
   assert.equal((ahtml.match(/class="sheet"/g) || []).length, 2, 'A4 PDF: 종이 2장');
-  assert.equal((ahtml.match(/class="cell"/g) || []).length, 3, 'A4 PDF: 작은 페이지 3칸');
+  assert.equal((ahtml.match(/class="pg"/g) || []).length, 3, 'A4 PDF: 작은 페이지 3칸');
   assert.match(ahtml, /@page \{ size: 793\.7px 1122\.5px/, 'A4 PDF: 종이 크기');
   assert.match(ahtml, /transform:scale\(0\.57/, 'A4 PDF: 줄여서 배치');
   const apptx = path.join(dir, 'a.pptx');

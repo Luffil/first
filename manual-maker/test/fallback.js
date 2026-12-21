@@ -45,7 +45,7 @@ const toastText = (win) => win.evaluate(() => document.querySelector('#toast').t
   await win.evaluate(() => window.__mm.actions.capture());
   await win.waitForSelector('#app[data-mode="edit"]', { timeout: 8000 });
   assert.equal(await win.evaluate(() => window.__mm.state.cur.unsaved), true, '저장 못 한 이미지 표시');
-  assert.match(await toastText(win), /캡처는 됐지만 이미지를 저장 폴더에 쓰지 못했어요/, '알림: ' + await toastText(win));
+  assert.match(await toastText(win), /그림은 가져왔지만 저장 폴더에 쓰지 못했어요/, '알림: ' + await toastText(win));
   await win.evaluate(() => window.__mm.actions.done());
   await win.waitForSelector('#app[data-mode="browse"]');
   await win.evaluate(() => window.__mm.actions.save());

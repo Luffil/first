@@ -16,6 +16,7 @@ const cssDeco = (t) => [t.underline && 'underline', t.strike && 'line-through'].
  * 좌표는 96dpi px (1280×720 기준 페이지를 k 배로 줄여 (ox, oy) 에 놓는다).
  */
 const A4_PX = { w: 793.7, h: 1122.5 };            // 210 × 297 mm
+const CELL_LINE = '#cfd4dc';                       // A4 2장씩일 때 작은 페이지의 테두리 색
 function sheetsOf(model) {
   if (model.sheet !== 'a4x2') {
     return { W: model.W, H: model.H, a4: false, sheets: model.pages.map((p) => [{ p, k: 1, ox: 0, oy: 0 }]) };
@@ -28,4 +29,4 @@ function sheetsOf(model) {
   }
   return { W: A4_PX.w, H: A4_PX.h, a4: true, sheets };
 }
-module.exports = { esc, styleOf, textOf, cssDeco, FONT, sheetsOf, A4_PX };
+module.exports = { esc, styleOf, textOf, cssDeco, FONT, sheetsOf, CELL_LINE };
