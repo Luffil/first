@@ -10,7 +10,7 @@
     "start:linux": "electron . --no-sandbox",
     "test": "node test/unit.js && node test/export.js",
     "test:e2e": "xvfb-run -a node test/e2e.js && xvfb-run -a node test/features.js && xvfb-run -a node test/external.js && xvfb-run -a node test/theme.js && xvfb-run -a node test/fallback.js",
-    "dist": "electron-builder --win"
+    "dist": "electron-builder --win --publish never"
   },
   "dependencies": {
     "electron-updater": "^6.8.11",
