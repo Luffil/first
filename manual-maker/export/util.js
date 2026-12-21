@@ -21,7 +21,7 @@ function sheetsOf(model) {
   if (model.sheet !== 'a4x2') {
     return { W: model.W, H: model.H, a4: false, sheets: model.pages.map((p) => [{ p, k: 1, ox: 0, oy: 0 }]) };
   }
-  const M = 30, GAP = 36, k = (A4_PX.w - 2 * M) / model.W, ch = model.H * k;
+  const M = 20, GAP = 16, k = (A4_PX.w - 2 * M) / model.W, ch = model.H * k;
   const y0 = (A4_PX.h - (2 * ch + GAP)) / 2, cells = [y0, y0 + ch + GAP];
   const sheets = [];
   for (let i = 0; i < model.pages.length; i += 2) {

@@ -9,10 +9,12 @@
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.Layout = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
-  const W = 1280, H = 720, PAD = 32;
-  const TITLE = { x: PAD, y: 18, w: W - PAD * 2, h: 46 };
-  const FOOTER = { x: PAD, y: H - 28, w: W - PAD * 2, h: 20 };
-  const CONTENT = { x: PAD, y: 74, w: W - PAD * 2, h: H - 74 - 34 };
+  const W = 1280, H = 720, PAD = 32;                       // 기본 페이지(가로 16:9). A4 세로 2장씩 내보낼 때는 opts.W / opts.H 로 다른 크기를 준다
+  const pageAreas = (pw, ph) => ({
+    title: { x: PAD, y: 18, w: pw - PAD * 2, h: 46 },
+    footer: { x: PAD, y: ph - 28, w: pw - PAD * 2, h: 20 },
+    content: { x: PAD, y: 74, w: pw - PAD * 2, h: ph - 74 - 34 },
+  });
   const BADGE_D = 30;
   // 글씨 크기 기본값/범위 (px)
   const TITLE_DEFAULT = 26, TITLE_MIN = 14, TITLE_MAX = 40;
@@ -93,7 +95,7 @@
     const n = Math.max(boxes.length, opts.minSlots || 0);
     const mode = page.layout || 'below';
     const below = mode === 'below';
-    const C = CONTENT;
+    const PW = opts.W || W, PH = opts.H || H, A = pageAreas(PW, PH), C = A.content;
 
     const cols = below ? clamp(page.cols || Math.min(Math.max(n, 1), 3), 1, Math.min(COLS_MAX, Math.max(n, 1))) : 1;
     const texts = Array.from({ length: n }, (_, i) => (boxes[i] && boxes[i].text) || '');
@@ -175,7 +177,7 @@
         textRect: { x: r.x + 50, y: r.y + 6, w: r.w - 58, h: r.h - TEXT_PAD_Y }, fs: own[i] || fs, ts: b.ts,
       };
     });
-    return { W, H, title: TITLE, footer: FOOTER, fig, img, notes, fs, divider, cols, noteW, autoW, notesH: n ? p.total : 0 };
+    return { W: PW, H: PH, title: A.title, footer: A.footer, fig, img, notes, fs, divider, cols, noteW, autoW, notesH: n ? p.total : 0 };
   }
 
   /* ── 배경 · 워터마크 ── */

@@ -48,9 +48,19 @@ fs.writeFileSync(f1, png(300, 200, [200, 40, 40])); fs.writeFileSync(f2, png(120
   await mm(() => window.__mm.run('pasteImage'));
   await win.waitForSelector('#app[data-mode="edit"]', { timeout: 8000 });
   assert.deepEqual(await mm(() => [window.__mm.state.cur.imgW, window.__mm.state.cur.imgH]), [120, 90], '붙여넣은 그림 크기');
+  // 설명 없이 저장해도 편집 화면에서 본 그림 크기 그대로 저장된다 (저장하면 갑자기 커지지 않는다)
+  const seen = await mm(() => { const i = window.__mm.state.lo.img; return [Math.round(i.w), Math.round(i.h)]; });
   await mm(() => window.__mm.run('done'));
   await win.waitForSelector('#app[data-mode="browse"]');
   assert.equal(await mm(() => window.__mm.state.project.pages.length), 1);
+  const saved = await mm(() => window.__mm.buildExportModel('pptx').then((m) => [Math.round(m.pages[0].img.w), Math.round(m.pages[0].img.h)]));
+  assert.deepEqual(saved, seen, '편집 화면과 저장 결과의 그림 크기가 같다');
+  // A4 2장씩: 페이지가 A4 가로 비율(1000×707)이 되고 그림은 틀 안에 있다
+  await mm(() => window.__mm.run('sheetA4'));
+  const a4 = await mm(() => window.__mm.buildExportModel('pptx').then((m) => ({ W: m.W, H: m.H, img: m.pages[0].img, foot: m.pages[0].footerRect })));
+  assert.deepEqual([a4.W, a4.H], [1000, 707]);
+  assert.ok(a4.img.x >= 0 && a4.img.x + a4.img.w <= a4.W && a4.img.y >= 0 && a4.img.y + a4.img.h <= a4.foot.y, 'A4: 그림이 틀 안에 있다 ' + JSON.stringify(a4.img));
+  await mm(() => window.__mm.run('sheetWide'));
 
   // 3) 다른 프로그램 화면 찍기: 단축키(F8)를 기다렸다가 → 영역 선택 화면에서 드래그
   const p = mm(() => window.__mm.run('captureExternal'));

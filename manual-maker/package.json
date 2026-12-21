@@ -31,7 +31,10 @@
       "src/**",
       "renderer/**",
       "export/**",
-      "package.json"
+      "package.json",
+      "!**/*.map",
+      "!**/*.md",
+      "!node_modules/*/{test,tests,docs,example,examples}/**"
     ],
     "win": {
       "target": [
@@ -71,6 +74,8 @@
         "repo": "first",
         "releaseType": "release"
       }
-    ]
+    ],
+    "compression": "maximum",
+    "afterPack": "build/afterPack.js"
   }
 }

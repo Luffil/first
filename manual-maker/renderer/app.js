@@ -426,7 +426,12 @@
     }
     return h;
   }
-  const layoutOf = (page, extra) => L.layoutPage(page, { noteMax: st().noteMax, measure: domMeasure, ...extra });
+  /** 페이지 크기: 가로 한 장씩은 16:9(1280×720), A4 세로 2장씩은 A4 를 가로로 눕힌 비율(1000×707) — 위아래 2장이 A4 세로 한 장을 꽉 채운다.
+      편집 화면 · 카드 · 내보내기가 모두 같은 크기·같은 배치를 쓴다 (설명이 없어도 설명칸 자리 1칸을 남겨, 저장하면 그림이 갑자기 커지지 않는다) */
+  const PAGE_DIMS = { wide: { W: L.W, H: L.H }, a4x2: { W: 1000, H: 707 } };
+  const pg = () => PAGE_DIMS[state.sheet];
+  const wmScale = () => pg().W / L.W;      // 워터마크 설정은 1280 기준 → 지금 페이지 크기로 맞춘다
+  const layoutOf = (page, extra) => L.layoutPage(page, { noteMax: st().noteMax, measure: domMeasure, ...pg(), minSlots: 1, ...extra });
 
   /* ───────────────────────── 그림 만들기 (내보내기 · 썸네일 · 워터마크) ───────────────────────── */
   /* ── 화면 안 글상자 · 화살표 (스크린샷 위에 얹는 설명) ── */
@@ -571,15 +576,15 @@
     return { w: Math.ceil(txtCtx.measureText(t.text).width) + 2, h: Math.ceil(t.size * 1.3) };
   }
   /** 페이지에 놓일 워터마크들의 자리·크기·모양 (로고는 가로 너비만 정하면 세로는 원본 비율) */
-  async function wmItems(s) {
+  async function wmItems(s, f = 1) {          // f: 1280 기준 설정값 → 페이지 크기 배율
     const out = [];
     if (s.wmLogo.src) {
       const n = await naturalSize(s.wmLogo.src).catch(() => null);
-      if (n) out.push({ kind: 'logo', x: s.wmLogo.x, y: s.wmLogo.y, w: s.wmLogo.w, h: s.wmLogo.w * n.h / n.w, op: s.wmLogo.op / 100, src: s.wmLogo.src });
+      if (n) out.push({ kind: 'logo', x: s.wmLogo.x * f, y: s.wmLogo.y * f, w: s.wmLogo.w * f, h: s.wmLogo.w * f * n.h / n.w, op: s.wmLogo.op / 100, src: s.wmLogo.src });
     }
     if (s.wmTxt.text) {
       const b = textBox(s.wmTxt), dark = L.textColors(s.bgColor).dark;
-      out.push({ kind: 'text', x: s.wmTxt.x, y: s.wmTxt.y, w: b.w, h: b.h, op: s.wmTxt.op / 100, text: s.wmTxt.text, size: s.wmTxt.size, color: s.wmTxt.color || (dark ? '#FFFFFF' : '#1F2937') });
+      out.push({ kind: 'text', x: s.wmTxt.x * f, y: s.wmTxt.y * f, w: b.w * f, h: b.h * f, op: s.wmTxt.op / 100, text: s.wmTxt.text, size: s.wmTxt.size * f, color: s.wmTxt.color || (dark ? '#FFFFFF' : '#1F2937') });
     }
     return out;
   }
@@ -909,10 +914,11 @@
 
   function fitSheet() {
     const w = sheetHost.clientWidth - 28, h = sheetHost.clientHeight - 28;
-    const k = Math.max(0.2, Math.min(w / L.W, h / L.H));
+    const { W, H } = pg(), k = Math.max(0.2, Math.min(w / W, h / H));
     state.k = k;
-    sheetScale.style.width = L.W * k + 'px';
-    sheetScale.style.height = L.H * k + 'px';
+    sheet.style.width = W + 'px'; sheet.style.height = H + 'px';
+    sheetScale.style.width = W * k + 'px';
+    sheetScale.style.height = H * k + 'px';
     sheet.style.transform = `scale(${k})`;
   }
   new ResizeObserver(fitSheet).observe(sheetHost);
@@ -1005,13 +1011,13 @@
     applyTextVars();
     let bg = $('.sh-bg', sheet);
     if (s.bgImage) { if (!bg) { bg = el('img', 'sh-bg', { draggable: false }); sheet.insertBefore(bg, sheet.firstChild); } if (bg.getAttribute('src') !== s.bgImage) bg.src = s.bgImage; } else if (bg) bg.remove();
-    const items = await wmItems(s).catch(() => []);
+    const F = wmScale(), items = await wmItems(s, F).catch(() => []);
     if (token !== styleToken) return;
     $$('.sh-wm', sheet).forEach((e) => e.remove());
     items.forEach((it) => {
       const d = el('div', 'sh-wm ' + it.kind, { title: '끌어서 위치 이동 · 워터마크 설정: Ctrl+Shift+B' });
       fillWm(d, it, 1);
-      bindWmDrag(d, it.kind, () => state.k, () => 1);
+      bindWmDrag(d, it.kind, () => state.k * F, () => F);
       sheet.appendChild(d);
     });
   }
@@ -1460,9 +1466,9 @@
       });
     }
     const col = L.textColors(s.bgColor), wm = [];
-    for (const it of await wmItems(s)) wm.push({ ...it, baked: pptx ? undefined : await bakeWm(it) });    // PPT 는 원본 + 진하기 값으로 (PPT 에서 고칠 수 있게)
+    for (const it of await wmItems(s, wmScale())) wm.push({ ...it, baked: pptx ? undefined : await bakeWm(it) });    // PPT 는 원본 + 진하기 값으로 (PPT 에서 고칠 수 있게)
     return {
-      title: state.project.name, W: L.W, H: L.H, sheet: state.sheet, titleSize: s.titleSize, pages: out,
+      title: state.project.name, W: pg().W, H: pg().H, sheet: state.sheet, titleSize: s.titleSize, pages: out,
       text: { title: textOut(s.titleStyle, col.title), note: textOut(s.noteStyle, '#111827') },
       style: {
         bgColor: s.bgColor, titleColor: s.titleStyle.color || col.title, footColor: col.foot,
@@ -1481,7 +1487,8 @@
   }
   function setSheet(v) {
     state.sheet = v; store.set('mm.sheet', v); updatePanel();
-    toast(v === 'a4x2' ? '내보내기: A4 세로 한 장에 페이지를 위아래 2장씩 넣어요' : '내보내기: 가로 한 장씩 (화면 그대로)');
+    if (state.cur) { fitSheet(); renderSheet(); updateSheetStyle(); }       // 지금 보고 있는 페이지도 새 종이 모양으로
+    toast(v === 'a4x2' ? '종이: A4 세로 한 장에 위아래 2장씩 (페이지도 A4 가로 비율로 바뀌어요)' : '종이: 가로 한 장씩 (16:9)');
   }
   async function doExport(fmt, label) {
     if (!state.project.pages.length) { toast('먼저 페이지를 하나 이상 만들어 주세요', 'warn'); return; }
@@ -1540,13 +1547,14 @@
     const foot = el('div', 'pv-foot', { textContent: `${state.project.name}` }); foot.style.color = col.foot;
     box.append(bg, title, el('div', 'pv-fig'), foot);
     [4, 35.5, 67].forEach((x) => { const c = el('div', 'pv-card'); c.style.left = x + '%'; box.appendChild(c); });
-    const items = await wmItems(s).catch(() => []);
+    const F = wmScale(), items = await wmItems(s, F).catch(() => []);
     if (state.dialog !== 'style') return;
-    const k = () => box.clientWidth / L.W;
+    box.style.aspectRatio = `${pg().W} / ${pg().H}`;
+    const k = () => box.clientWidth / pg().W, kf = () => k() * F;
     items.forEach((it) => {
       const d = el('div', 'pv-wm ' + it.kind, { title: '끌어서 위치 이동' });
       fillWm(d, it, k());
-      bindWmDrag(d, it.kind, k, k);
+      bindWmDrag(d, it.kind, kf, kf);
       box.appendChild(d);
     });
   }
