@@ -99,7 +99,7 @@ function ensureDataDir() {
 
 // ─────────── 창 · 종료 전 저장 확인 ───────────
 let forceClose = false, closeAck = null;
-const winBg = () => (nativeTheme.shouldUseDarkColors ? '#1c1c1e' : '#f5f5f7');
+const winBg = () => (nativeTheme.shouldUseDarkColors ? '#000000' : '#ececf0');
 function createWindow() {
   win = new BrowserWindow({
     width: 1600, height: 960, minWidth: 1100, minHeight: 700,
@@ -126,6 +126,7 @@ function createWindow() {
     clearTimeout(closeAck);
     closeAck = setTimeout(() => { forceClose = true; if (win) win.close(); }, 3000);
   });
+  win.on('blur', () => { if (win && !win.webContents.isDestroyed()) win.webContents.send('alt', false); });
   win.on('closed', () => { win = null; });
 }
 ipcMain.on('close:ack', () => clearTimeout(closeAck));
@@ -144,6 +145,7 @@ app.on('web-contents-created', (_e, contents) => {
   // Ctrl + 마우스 휠: 위로 = 키우기, 아래로 = 줄이기 (위쪽 배율 버튼과 같은 동작)
   contents.on('zoom-changed', (_event, direction) => { const h = host(); if (h) h.send('shortcut', direction === 'in' ? 'zoomIn' : 'zoomOut'); });
   contents.on('before-input-event', (event, input) => {
+    if (input.key === 'Alt' && !input.isAutoRepeat) { const h = host(); if (h) h.send('alt', input.type === 'keyDown'); return; }      // Alt 를 누르고 있으면 단축키를 보여 준다
     if (input.type !== 'keyDown' || input.isAutoRepeat) return;
     const k = keyOf(input), id = SC.findForWebview(k, mode);
     if (!id) return;
@@ -188,7 +190,7 @@ app.on('will-quit', () => globalShortcut.unregisterAll());
 // ───────────────────────── IPC ─────────────────────────
 ipcMain.on('toggle-fullscreen', () => { if (win) win.setFullScreen(!win.isFullScreen()); });
 // 화면 색은 프로그램 화면(CSS)만 바꾼다. nativeTheme.themeSource 를 바꾸면 캡처할 웹페이지의 다크모드 설정까지 달라지므로 건드리지 않는다.
-ipcMain.on('theme', (_e, p) => { if (win) win.setBackgroundColor(p === 'dark' ? '#1c1c1e' : p === 'light' ? '#f5f5f7' : winBg()); });
+ipcMain.on('theme', (_e, p) => { if (win) win.setBackgroundColor(p === 'dark' ? '#000000' : p === 'light' ? '#ececf0' : winBg()); });
 ipcMain.on('set-mode', (_e, m) => { mode = m === 'edit' ? 'edit' : 'browse'; });
 
 // ───────────────────────── 다른 프로그램 화면 캡처 (크롬 · 탐색기 · 바탕화면 …) ─────────────────────────

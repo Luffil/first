@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('api', {
   onUpdate: (cb) => ipcRenderer.on('update', (_e, kind, version) => cb(kind, version)),
   installUpdate: () => ipcRenderer.send('update:install'),
   onShortcut: (cb) => ipcRenderer.on('shortcut', (_e, id, combo) => cb(id, combo)),
+  onAlt: (cb) => ipcRenderer.on('alt', (_e, on) => cb(on)),
   onDataDir: (cb) => ipcRenderer.on('data-dir', (_e, info) => cb(info)),
   onBeforeClose: (cb) => ipcRenderer.on('before-close', () => { ipcRenderer.send('close:ack'); cb(); }),
   closeNow: () => ipcRenderer.send('close:now'),

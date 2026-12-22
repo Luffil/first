@@ -229,13 +229,13 @@ fs.mkdirSync(OUT, { recursive: true });
   assert.equal(await win.evaluate(() => document.querySelector('#thumbs').style.getPropertyValue('--thumbw')), '150px', '카드 원래 크기');
 
   const gp = await win.locator('#stripGrip').boundingBox();
-  const gx = 80;                                   // 손잡이 왼쪽 부분을 누른다 (가운데에는 안내 알림이 떠 있을 수 있음)
-  await win.mouse.move(gp.x + gx, gp.y + gp.height / 2);
-  await win.mouse.down(); await win.mouse.move(gp.x + gx, gp.y + gp.height / 2 + 50, { steps: 6 }); await win.mouse.up();
+  const gx = gp.x + gp.width / 2, gy = gp.y + 200;
+  await win.mouse.move(gx, gy);
+  await win.mouse.down(); await win.mouse.move(gx + 80, gy, { steps: 6 }); await win.mouse.up();
   const tw1 = await win.evaluate(() => window.__mm.state.thumbW);
   assert.ok(tw1 > 200 && tw1 < 300, `카드 크기를 끌어서 조절: ${tw1}`);
   const gp2 = await win.locator('#stripGrip').boundingBox();
-  await win.mouse.dblclick(gp2.x + gx, gp2.y + gp2.height / 2);
+  await win.mouse.dblclick(gp2.x + gp2.width / 2, gp2.y + 200);
   assert.equal(await win.evaluate(() => window.__mm.state.thumbW), 150, '손잡이 더블클릭: 원래 크기');
 
   // 5-6) 탭: 새 탭(은행) → 이름 바꾸기 → 번호/순환 이동 → 다른 탭 캡처 → 닫기
@@ -397,21 +397,21 @@ fs.mkdirSync(OUT, { recursive: true });
   assert.ok(fs.existsSync(path.join(OUT, 'newdata', '자동저장.manual.json')), '새 폴더로 자동 저장 파일 이동');
   assert.equal(JSON.parse(fs.readFileSync(path.join(OUT, 'newdata', '자동저장.manual.json'), 'utf8')).pages.length, 2);
 
-  // 10) 오른쪽 패널이 창 높이에 딱 맞는다 (작은 노트북 화면 포함) — 웹 조작 화면 / 편집 화면 모두
+  // 10) 편집 도구는 글씨를 줄이지 않고 그대로 보이고, 보통 노트북 화면에서는 스크롤 없이 다 들어간다
   const fit = () => win.evaluate(() => {
-    const p = document.querySelector('#panel'), r = document.querySelector('#panelInner').getBoundingClientRect();
-    return { bottom: Math.round(r.bottom), win: window.innerHeight, scroll: getComputedStyle(p).overflowY !== 'hidden' && p.scrollHeight > p.clientHeight + 1, w: Math.round(r.width), pw: p.clientWidth };
+    const p = document.querySelector('#panel'), i = document.querySelector('#panelInner'), d = document.querySelector('#dock').getBoundingClientRect();
+    return { shown: p.offsetWidth > 0, scaled: getComputedStyle(i).transform !== 'none', over: p.scrollHeight - p.clientHeight, dock: Math.round(d.bottom), win: innerHeight, wide: document.documentElement.scrollWidth - innerWidth };
   });
   for (const [w, h] of [[1366, 700], [1280, 620], [1920, 1000]]) {
     await win.setViewportSize({ width: w, height: h });
     await win.waitForTimeout(400);
     let f = await fit();
-    assert.ok(f.bottom <= f.win && !f.scroll, `웹 조작 화면 ${w}x${h}: ${JSON.stringify(f)}`);
+    assert.ok(!f.shown && f.dock <= f.win && f.wide <= 0, `웹 조작 화면 ${w}x${h}: ${JSON.stringify(f)}`);
     await win.evaluate(() => window.__mm.run('editPage'));
     await win.waitForSelector('#app[data-mode="edit"]');
     await win.waitForTimeout(400);
     f = await fit();
-    assert.ok(f.bottom <= f.win && !f.scroll, `편집 화면 ${w}x${h}: ${JSON.stringify(f)}`);
+    assert.ok(f.shown && !f.scaled && f.dock <= f.win && f.wide <= 0 && (h < 700 || f.over <= 0), `편집 화면 ${w}x${h}: ${JSON.stringify(f)}`);
     await shot(`09-fit-edit-${w}x${h}`);
     await win.evaluate(() => window.__mm.run('cancel'));
     await win.waitForSelector('#app[data-mode="browse"]');

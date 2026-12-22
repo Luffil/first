@@ -126,7 +126,7 @@ fs.mkdirSync(OUT, { recursive: true });
   // 3) 카드 끌어서 순서 바꾸기 (셋째 → 맨 앞)
   const th = win.locator('.thumb');
   const b0 = await th.nth(0).boundingBox();
-  await th.nth(2).dragTo(th.nth(0), { targetPosition: { x: 4, y: b0.height / 2 } });
+  await th.nth(2).dragTo(th.nth(0), { targetPosition: { x: b0.width / 2, y: 4 } });
   await win.waitForTimeout(200);
   assert.deepEqual(await order(), ['셋째 칸', '번호 설명입니다', '둘째 칸'], '끌어서 놓기로 순서 변경');
 

@@ -25,9 +25,11 @@ for (const a of new Set(acts)) {
   assert.ok(SC.SHORTCUTS.some((s) => s.id === a), `버튼 "${a}" 에 단축키가 없습니다`);
   assert.ok(new RegExp(`\\b${a}\\b\\s*[:,(]|\\b${a}\\b,`).test(app), `동작 "${a}" 이 app.js 에 없습니다`);
 }
+// 화면을 단순하게 하려고 버튼 없이 단축키로만 두는 것 (같은 일을 하는 다른 버튼이나 마우스 동작이 있다)
+const NO_BUTTON = ['prevPage', 'nextPage', 'titleSmaller', 'titleBigger', 'noteSmaller', 'noteBigger'];
 for (const s of SC.SHORTCUTS) {
   assert.ok(new RegExp(`\\b${s.id}\\b`).test(app), `단축키 "${s.id}" 의 동작이 없습니다`);
-  assert.ok(acts.includes(s.id) || html.includes(`data-keys="${s.id}"`), `단축키 "${s.id}" 에 해당하는 버튼/입력칸이 화면에 없습니다`);
+  if (!NO_BUTTON.includes(s.id)) assert.ok(acts.includes(s.id) || html.includes(`data-keys="${s.id}"`), `단축키 "${s.id}" 에 해당하는 버튼/입력칸이 화면에 없습니다`);
 }
 
 // 3) 키 해석
@@ -47,6 +49,8 @@ assert.equal(SC.findForWebview(ev('z', { ctrl: true }), 'browse'), null, '웹페
 assert.equal(SC.find({ key: 'ㅅ', code: 'KeyT', alt: true }, 'browse', false), 'toggleTitleReuse');
 assert.equal(SC.find({ key: 'ㄴ', code: 'KeyS', ctrl: true }, 'browse', false), 'save');
 assert.equal(SC.find({ key: '[', code: 'BracketLeft', alt: true }, 'edit', true), 'titleSmaller');
+
+assert.deepEqual(['Ctrl+PageUp', 'Alt+Up', 'Alt+Shift+Left'].map(SC.pretty), ['Ctrl + PgUp', 'Alt + ↑', 'Alt + Shift + ←']);
 
 // 4) 레이아웃
 const mk = (layout, n) => ({ layout, imgW: 1300, imgH: 745, boxes: Array.from({ length: n }, (_, i) => ({ id: 'b' + i, x: 0, y: 0, w: 10, h: 10, num: i + 1, text: '설명 '.repeat(i + 1), color: '#E5322D' })) });

@@ -85,7 +85,7 @@
     lastTitle: '',
     fmtTarget: 'note',                                              // 글씨 모양 막대가 바꾸는 대상: 'title' | 'note'
     tabs: [], tab: 0, favs: [], wmSel: 'logo', wmPosI: { logo: 0, text: 0 }, tool: 'box', ready: false, lastField: null,
-    thumbW: 150,                                                    // 위쪽 페이지 카드 너비
+    thumbW: 150,                                                    // 왼쪽 페이지 카드 너비
     sel: -1,            // 선택된 완성 페이지
     cur: null,          // 편집 중인 페이지(작업 사본)
     curIndex: -1,       // -1 이면 새로 캡처한 페이지
@@ -160,7 +160,10 @@
   const START = new URL('start.html', location.href).href;
   const curTab = () => state.tabs[state.tab];
   const curWeb = () => (curTab() ? curTab().el : null);
-  const focusWeb = () => { if (state.mode === 'browse' && !state.dialog) setTimeout(() => { try { curWeb().focus(); } catch (e) { /* 아직 준비 전 */ } }, 30); };
+  const focusWeb = () => setTimeout(() => {      // 그 사이에 창이나 메뉴가 열렸으면 커서를 빼앗지 않는다
+    if (state.mode !== 'browse' || state.dialog || menuOpen() || helpOpen()) return;
+    try { curWeb().focus(); } catch (e) { /* 아직 준비 전 */ }
+  }, 30);
   const isWebUrl = (u) => /^(https?|file):/i.test(u) && u !== START;
 
   function normalizeUrl(v) {
@@ -298,7 +301,6 @@
       box.appendChild(d);
     });
     renderFavStar();
-    queueFitPanel();
   }
   function toggleFav() {
     const t = curTab();
@@ -376,7 +378,7 @@
     if (state.fmtTarget === 'item' && !fmtItem()) state.fmtTarget = 'note';
     const c = fmtCur(), s = c.style;
     $$('[data-act="fmtTitle"], [data-act="fmtNote"], [data-act="fmtItem"]').forEach((b) => b.classList.toggle('on', b.dataset.act === FMT_ACT[state.fmtTarget]));
-    $('#fmtWho').textContent = c.who;
+    $('#fmtWho').textContent = c.who; $('#fmtWho').hidden = !c.si;
     $('#fmtFontSel').value = s.font;
     $('#fmtSize').textContent = c.size;
     [['fmtBold', 'bold'], ['fmtItalic', 'italic'], ['fmtUnderline', 'underline'], ['fmtStrike', 'strike']].forEach(([a, k]) => $(`[data-act="${a}"]`).classList.toggle('on', !!s[k]));
@@ -655,6 +657,10 @@
 
   /* ───────────────────────── 모드 전환 ───────────────────────── */
   function setMode(m) {
+    // 편집 · 보기 중에는 화면 배치가 달라지지만, 뒤에 있는 웹페이지는 크기를 그대로 두어 내용이 다시 배치되지 않게 한다
+    if (m === 'browse') { webwrap.style.width = ''; webwrap.style.height = ''; }
+    else if (state.mode === 'browse') { const { width, height } = webwrap.getBoundingClientRect(); webwrap.style.width = width + 'px'; webwrap.style.height = height + 'px'; }
+    openMenu(null); hideTip();
     state.mode = m;
     $('#app').dataset.mode = m;
     api.setMode(m === 'view' ? 'edit' : m);        // 보기 화면에서도 웹페이지는 숨겨져 있다
@@ -665,7 +671,7 @@
     if (m === 'browse') focusWeb();
   }
 
-  /* ───────────────────────── 위쪽 페이지 줄 (카드 크기는 끌어서 / 버튼으로) ───────────────────────── */
+  /* ───────────────────────── 왼쪽 페이지 목록 (너비는 끌어서 / 단축키로) ───────────────────────── */
   const THUMB_MIN = 70, THUMB_MAX = 360, THUMB_DEFAULT = 150;
   const savedThumb = parseInt(store.get('mm.thumbW'), 10);
   state.thumbW = Number.isFinite(savedThumb) ? clamp(savedThumb, THUMB_MIN, THUMB_MAX) : THUMB_DEFAULT;
@@ -676,12 +682,12 @@
     if (next === state.thumbW) toast(`카드를 더 ${dir < 0 ? '줄일' : '키울'} 수 없어요`, 'warn'); else setThumbW(next);
   }
   $('#strip').addEventListener('wheel', (e) => { if (e.ctrlKey) { e.preventDefault(); stepThumb(e.deltaY < 0 ? 1 : -1); } }, { passive: false });
-  (() => {                                   // 아래쪽 손잡이를 위아래로 끌어 크기를 자유롭게 (16:9 카드라 세로 1px ≈ 가로 1.6px)
+  (() => {                                   // 목록 오른쪽 가장자리를 좌우로 끌어 너비를 자유롭게
     const grip = $('#stripGrip');
     let drag = null;
-    grip.addEventListener('pointerdown', (e) => { drag = { y: e.clientY, w: state.thumbW }; grip.classList.add('drag'); grip.setPointerCapture(e.pointerId); e.preventDefault(); });
-    grip.addEventListener('pointermove', (e) => { if (drag) setThumbW(drag.w + (e.clientY - drag.y) * 1.6, false); });
-    const end = () => { if (!drag) return; drag = null; grip.classList.remove('drag'); store.set('mm.thumbW', String(state.thumbW)); };
+    grip.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, w: state.thumbW }; grip.classList.add('drag'); document.body.classList.add('resizing'); hideTip(); grip.setPointerCapture(e.pointerId); e.preventDefault(); });
+    grip.addEventListener('pointermove', (e) => { if (drag) setThumbW(drag.w + e.clientX - drag.x, false); });
+    const end = () => { if (!drag) return; drag = null; grip.classList.remove('drag'); document.body.classList.remove('resizing'); store.set('mm.thumbW', String(state.thumbW)); };
     grip.addEventListener('pointerup', end); grip.addEventListener('pointercancel', end);
     grip.addEventListener('dblclick', () => setThumbW(THUMB_DEFAULT));
   })();
@@ -701,7 +707,7 @@
     renderStrip(); updatePanel(); autosave();
   }
   function buildThumb(id) {
-    const t = el('div', 'thumb', { title: '클릭: 보기 · 더블클릭: 수정 · 끌어서 순서 바꾸기' });
+    const t = el('div', 'thumb', { title: '클릭: 보기 · 더블클릭: 수정 · 끌기: 순서 바꾸기' });
     const tb = el('div', 'tbox'); tb.appendChild(el('img', '', { draggable: false }));
     const x = el('span', 'tx', { innerHTML: ICX, title: '이 페이지 삭제 (Ctrl+Delete)' });
     x.addEventListener('click', (e) => {
@@ -723,7 +729,7 @@
     t.addEventListener('dragover', (e) => {
       if (!dragId || dragId === id) return;
       e.preventDefault();
-      const r = t.getBoundingClientRect(), after = e.clientX > r.left + r.width / 2;
+      const r = t.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2;
       t.classList.toggle('drop-after', after); t.classList.toggle('drop-before', !after);
     });
     t.addEventListener('dragleave', () => t.classList.remove('drop-before', 'drop-after'));
@@ -738,7 +744,7 @@
   function renderStrip() {
     const box = $('#thumbs'), pages = state.project.pages;
     const empty = $('.empty', box);
-    if (!pages.length && !empty) box.appendChild(el('div', 'empty', { textContent: '아직 만든 페이지가 없어요. 웹페이지에서 Insert 키를 눌러 첫 화면을 캡처해 보세요. (완성된 페이지가 여기에 왼쪽부터 쌓입니다)' }));
+    if (!pages.length && !empty) box.appendChild(el('div', 'empty', { textContent: '캡처한 화면이 여기에 쌓여요' }));
     else if (pages.length && empty) empty.remove();
     const ids = new Set(pages.map((p) => p.id));
     thumbEls.forEach((t, id) => { if (!ids.has(id)) { t.remove(); thumbEls.delete(id); } });
@@ -749,13 +755,14 @@
       if (p.thumb && img.getAttribute('src') !== p.thumb) img.src = p.thumb;
       $('.tno', t).textContent = i + 1;
       const ttl = $('.ttl', t);
-      ttl.textContent = p.title || '(제목 없음)'; ttl.classList.toggle('none', !p.title);
+      ttl.textContent = p.title || '제목 없음'; ttl.classList.toggle('none', !p.title);
       t.classList.toggle('sel', i === state.sel);
       t.classList.toggle('editing', state.mode === 'edit' && i === state.curIndex);
       t.draggable = state.mode !== 'edit';
       if (box.children[i] !== t) box.insertBefore(t, box.children[i] || null);
     });
-    $('#pageCount').textContent = pages.length ? `완성된 페이지 ${pages.length}장` : '';
+    $('#pageCount').textContent = pages.length || '';
+    $('#pageTools').hidden = state.sel < 0;
     const s = $('.thumb.sel', box);
     if (s) s.scrollIntoView({ inline: 'nearest', block: 'nearest' });
   }
@@ -1313,19 +1320,68 @@
   }
 
   /* ───────────────────────── 패널 상태 ───────────────────────── */
-  /** 모든 버튼 옆에 단축키 표시 (data-keys = 단축키 id) */
+  const keyText = (k) => k.replace(/ \+ /g, '+');
+  /** 단축키 글자를 채운다 (data-keys = 단축키 id). 언제 보일지는 style.css 가 정한다 */
   function labelKeys() {
     $$('[data-keys]').forEach((e) => {
-      const ks = SC.label(e.dataset.keys);
+      const ks = SC.label(e.dataset.keys).map(keyText);
       if (e.dataset.text) e.textContent = e.dataset.text;
       else if (e.tagName === 'KBD') e.textContent = ks[0] || '';
       else ks.forEach((k) => e.appendChild(el('kbd', '', { textContent: k })));
     });
+    $$('button[data-tip]').forEach((b) => { if (!$('.lbl', b)) b.setAttribute('aria-label', b.dataset.tip); });
   }
+  /** Alt 를 누르고 있으면 모든 버튼에 단축키를 띄운다 (Alt+글자를 빠르게 칠 때는 깜빡이지 않게 조금 기다린다) */
+  let keysTimer = null;
+  function showKeys(on) {
+    clearTimeout(keysTimer);
+    if (on) keysTimer = setTimeout(() => { hideTip(); document.body.classList.add('keys-on'); }, 260);
+    else document.body.classList.remove('keys-on');
+  }
+  /* 버튼 설명: 마우스를 올리고 있으면 이름과 단축키가 나온다 */
+  const tip = document.body.appendChild(el('div', '', { id: 'tip', hidden: true }));
+  let tipTimer = null, tipFor = null;
+  function hideTip() { clearTimeout(tipTimer); tip.hidden = true; tipFor = null; }
+  function showTip(b) {
+    const keys = b.closest('.menu') ? [] : SC.label(b.dataset.tipkeys || b.dataset.act || '').map(keyText);
+    const lbl = $('.lbl', b), text = b.dataset.tip || (lbl ? lbl.textContent.trim() : '');
+    if (!b.isConnected || (!b.dataset.tip && !keys.length)) return;
+    tip.textContent = text;
+    keys.slice(0, 2).forEach((k) => tip.appendChild(el('kbd', '', { textContent: k })));
+    tip.hidden = false;
+    const t = b.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    const below = t.bottom + 8 + h < innerHeight - 4;
+    tip.style.left = clamp(t.left + t.width / 2 - w / 2, 8, innerWidth - w - 8) + 'px';
+    tip.style.top = (b.id === 'stripGrip' ? innerHeight / 2 : below ? t.bottom + 8 : t.top - h - 8) + 'px';
+  }
+  document.addEventListener('mouseover', (e) => {
+    const b = e.target.closest && e.target.closest('[data-act], [data-tip]');
+    if (b === tipFor) return;
+    hideTip();
+    if (b) { tipFor = b; tipTimer = setTimeout(() => showTip(b), 450); }
+  });
+  document.addEventListener('mousedown', hideTip, true);
+  document.documentElement.addEventListener('mouseleave', hideTip);
+
+  /* ───────────────────────── 메뉴 (내보내기 · 더 보기) ───────────────────────── */
+  function openMenu(id) {
+    const was = menuOpen();
+    $$('.menu').forEach((m) => { m.hidden = m.id !== id; });
+    $$('[data-menu]').forEach((b) => b.setAttribute('aria-expanded', String(b.dataset.menu === id)));
+    $('#menuBack').hidden = !id;
+    if (!id) { if (was) focusWeb(); return; }
+    const r = $(`[data-menu="${id}"]`).getBoundingClientRect();
+    $('#' + id).style.right = Math.max(8, innerWidth - r.right) + 'px';
+    $('#' + id).focus();                               // 웹페이지에 있던 커서를 가져와야 Esc 로 닫을 수 있다
+  }
+  const menuOpen = () => !$('#menuBack').hidden;
+  $('#menuBack').addEventListener('mousedown', (e) => { e.preventDefault(); openMenu(null); });
+  addEventListener('resize', () => openMenu(null));
+
   /** 버튼 하나를 (조건에 따라) 흐리게 */
-  const off = (act, cond) => $(`[data-act="${act}"]`).classList.toggle('off', !!cond);
-  let fitQueued = false;
-  function queueFitPanel() { if (!fitQueued) { fitQueued = true; requestAnimationFrame(() => { fitQueued = false; fitPanel(); }); } }
+  const off = (act, cond) => $$(`[data-act="${act}"]`).forEach((b) => { b.classList.toggle('off', !!cond); b.disabled = !!cond; });
+  const onOff = (act, on) => { const b = $(`[data-act="${act}"]`); b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); };
+  const SEL_NAME = { box: (o) => `${o.num}번 칸`, memo: () => '참고 칸', label: () => '글상자', arrow: () => '화살표' };
 
   function updatePanel() {
     const p = state.cur;
@@ -1333,32 +1389,27 @@
     if (state.mode === 'edit' && p) {
       $$('[data-act^="layout"]').forEach((b) => b.classList.toggle('on', b.dataset.act === 'layout' + p.layout[0].toUpperCase() + p.layout.slice(1)));
       const si = selItem(), sb = si && si.kind === 'box' ? si.o : null;
-      $('#editStatus').textContent = `칸 ${p.boxes.length}개` + (p.items.length ? ` · 글상자/화살표 ${p.items.length}개` : '') + (p.memos.length ? ` · 메모 ${p.memos.length}개` : '') + (sb ? ` · ${sb.num}번 선택` : '');
+      $('#selName').textContent = si && SEL_NAME[si.kind] ? SEL_NAME[si.kind](si.o) : '선택한 칸';
+      $('#selHint').hidden = !!si; $('#selTools').hidden = !si;
       off('deleteBox', !si); off('boxNumber', !sb);
       off('undo', state.hist.idx <= 0); off('redo', state.hist.idx >= state.hist.stack.length - 1);
       off('renumber', p.boxes.length < 1);
       off('nextBox', p.boxes.length < 2); off('prevBox', p.boxes.length < 2);
       $('#swatch').style.background = si && si.o.color ? si.o.color : state.color;
       $$('[data-act^="tool"]').forEach((b) => b.classList.toggle('on', b.dataset.act === { box: 'toolBox', label: 'toolLabel', arrow: 'toolArrow' }[state.tool]));
-      $('#toolStatus').textContent = state.tool === 'label' ? '(글상자: 화면을 드래그)' : state.tool === 'arrow' ? '(화살표: 시작→끝 드래그)' : '';
       updateNoteStatus();
       updateFmtBar();
     }
     const s = st();
-    $('#sizeStatus').textContent = `제목 ${s.titleSize} · 설명 ${s.noteMax}`;
-    $('[data-act="toggleTitleReuse"]').classList.toggle('on', state.reuseTitle);
-    $('[data-act="toggleTitleNum"]').classList.toggle('on', state.autoNum);
+    onOff('toggleTitleReuse', state.reuseTitle); onOff('toggleTitleNum', state.autoNum);
     $('[data-act="toggleTitleNum"]').classList.toggle('dim', !state.reuseTitle);
-    $('#reuseState').textContent = state.reuseTitle ? '켜짐' : '꺼짐';
-    $('#numState').textContent = state.autoNum ? '켜짐' : '꺼짐';
-    $('#styleState').textContent = s.bgColor !== '#FFFFFF' || s.bgImage || s.wmTxt.text || s.wmLogo.src ? '설정됨' : '';
+    $('#styleState').hidden = !(s.bgColor !== '#FFFFFF' || s.bgImage || s.wmTxt.text || s.wmLogo.src);
     const n = state.project.pages.length;
-    $('#selStatus').textContent = state.sel >= 0 ? `${state.sel + 1}번째` : '';
     ['editPage', 'deletePage'].forEach((a) => off(a, state.sel < 0));
     off('movePageLeft', state.sel <= 0);
     off('movePageRight', state.sel < 0 || state.sel >= n - 1);
-    ['prevPage', 'nextPage', 'exportPdf', 'exportPptx', 'exportHwpx'].forEach((a) => off(a, n < 1));
-    queueFitPanel();
+    ['exportPdf', 'exportPptx', 'exportHwpx'].forEach((a) => off(a, n < 1));
+    off('viewPrev', n < 2); off('viewNext', n < 2);
   }
 
   /* ───────────────────────── 저장 · 불러오기 ───────────────────────── */
@@ -1403,17 +1454,6 @@
     c.textContent = '\u200E' + dir;      // 긴 경로는 앞을 줄이고 끝(실제 폴더)을 보여 준다
     c.title = dir;
   }
-  /* ───────────────────────── 패널을 창 높이에 맞추기 ───────────────────────── */
-  function fitPanel() {
-    const p = $('#panel'), inner = $('#panelInner');
-    inner.style.transform = 'none'; inner.style.width = '';
-    const avail = p.clientHeight - 20, need = inner.scrollHeight;
-    const k = Math.max(0.58, Math.min(1, avail / need));
-    if (k < 1) { inner.style.width = (100 / k) + '%'; inner.style.transform = `scale(${k})`; }
-    p.style.overflowY = k < 1 && avail / need >= 0.58 ? 'hidden' : 'auto';   // 비율로 다 맞췄으면 스크롤바를 없앤다
-  }
-  new ResizeObserver(queueFitPanel).observe($('#panel'));
-
   /** 저장된 내용(자동 저장 또는 Ctrl+S 파일)을 불러온다. 파일에 그림이 들어 있으면 이미지 폴더로 옮겨 저장한다 */
   async function loadProject(json, opts = {}) {
     const d = JSON.parse(json);
@@ -1481,7 +1521,6 @@
   /** 화면 색상 버튼의 아이콘 · 글씨, 그리고 Windows 창 제목줄 색을 지금 선택에 맞춘다 */
   function syncTheme() {
     const p = window.__theme.pref();
-    $('#themeBtn use').setAttribute('href', '#i-' + { auto: 'auto', light: 'sun', dark: 'moon' }[p]);
     $('#themeLbl').textContent = { auto: '자동', light: '밝게', dark: '어둡게' }[p];
     api.setTheme(p);
   }
@@ -1623,45 +1662,60 @@
   }
 
   /* ───────────────────────── 도움말 ───────────────────────── */
+  const HELP_STEPS = [['웹페이지 열기', '주소를 넣고 Enter'], ['화면 캡처', 'Insert 키'], ['드래그', '번호와 설명칸이 생겨요'], ['완료', '왼쪽에 쌓여요'], ['내보내기', 'PDF · PPT · 한글']];
+  const HELP_TIPS = [
+    ['그리기', [['옮기기', '칸을 끌기'], ['크기 바꾸기', '테두리의 점을 끌기'], ['칸 위에 새 칸 그리기', '`Shift` + 드래그'], ['번호 바꾸기', '설명칸의 번호 누르기'], ['설명칸 넓이', '그림과 설명 사이를 끌기'], ['화살표 글자 →', '`->` 입력']]],
+    ['페이지', [['보기', '클릭'], ['수정', '더블클릭'], ['순서 바꾸기', '끌어서 놓기'], ['목록 너비', '목록 오른쪽 끝을 끌기']]],
+    ['웹페이지', [['은행 · 보안 사이트', '크롬에서 열고 `다른 프로그램 찍기`'], ['화면이 다 안 들어올 때', '배율을 75~80%로'], ['갖고 있는 그림 쓰기', '창에 끌어다 놓기'], ['탭 · 즐겨찾기 이름', '더블클릭']]],
+    ['파일', [['인쇄용으로 2장씩', '`내보내기`에서 A4에 2장씩'], ['로고 넣기', '`배경 · 워터마크`'], ['백업', '저장 폴더를 통째로 복사']]],
+  ];
+  function helpRow(label, value) {
+    const row = el('div', 'help-row'), v = typeof value === 'string' ? el('span') : value;
+    if (typeof value === 'string') value.split('`').forEach((t, i) => { if (t) v.appendChild(i % 2 ? el('kbd', '', { textContent: t }) : document.createTextNode(t)); });
+    row.append(el('span', '', { textContent: label }), v);
+    return row;
+  }
+  function helpGroup(name, rows) { const g = el('div'); g.append(el('h3', '', { textContent: name }), ...rows); return g; }
+  function helpKeys(s) {
+    const many = s.keys.length > 4, v = el('span');
+    if (many) v.appendChild(el('kbd', '', { textContent: keyText(SC.pretty(s.keys[0])) + '~' + s.keys[s.keys.length - 1].slice(-1) }));
+    else s.keys.forEach((k) => v.appendChild(el('kbd', '', { textContent: keyText(SC.pretty(k)) })));
+    return v;
+  }
   function buildHelp() {
     const card = $('#help .help-card');
-    card.innerHTML = '<h2>단축키 도움말</h2><p class="sub">모든 버튼에는 단축키가 있고, 버튼 오른쪽에 표시돼 있어요. (F1 또는 Esc 로 닫기) <span id="verInfo"></span></p>';
-    api.version().then((v) => { const e = $('#verInfo'); if (e) e.textContent = `· 버전 ${v}` + (state.update ? ` (새 버전 ${state.update} 준비됨)` : ''); });
-    const cols = el('div', 'help-cols');
-    const groups = [];
-    SC.SHORTCUTS.forEach((s) => { let g = groups.find((x) => x.n === s.group); if (!g) groups.push(g = { n: s.group, items: [] }); g.items.push(s); });
-    groups.forEach((g) => {
-      const c = el('div');
-      c.appendChild(el('h4', '', { textContent: g.n }));
-      g.items.forEach((s) => {
-        const r = el('div', 'help-row');
-        r.appendChild(el('span', '', { textContent: s.label }));
-        const k = el('span');
-        (s.keys.length > 4 ? [s.keys[0], s.keys[s.keys.length - 1]] : s.keys).forEach((x, i) => k.appendChild(el('kbd', '', { textContent: (s.keys.length > 4 && i ? '~ ' : '') + SC.pretty(x) })));
-        r.appendChild(k); c.appendChild(r);
+    card.innerHTML = '<div class="help-head"><h2>도움말</h2><div class="seg"><button class="btn on" data-help="use">사용법</button><button class="btn" data-help="keys">단축키</button></div>' +
+      '<input id="helpFind" type="search" placeholder="단축키 찾기" aria-label="단축키 찾기" spellcheck="false" hidden><button class="btn quiet icon close" aria-label="닫기">' + ICX + '</button></div>' +
+      '<div class="help-body"><div id="helpUse"><ol class="steps"></ol><div class="help-cols"></div><div class="help-foot"></div></div><div id="helpKeys" hidden><div class="help-cols"></div><p class="help-none" hidden>찾는 단축키가 없어요. 다른 말로 찾아보세요.</p></div></div>';
+    HELP_STEPS.forEach(([t, d], i) => { const li = el('li'); li.append(el('i', '', { textContent: i + 1 }), el('b', '', { textContent: t }), el('span', '', { textContent: d })); $('.steps', card).appendChild(li); });
+    HELP_TIPS.forEach(([n, rows]) => $('#helpUse .help-cols').appendChild(helpGroup(n, rows.map((x) => helpRow(...x)))));
+    const groups = new Map();
+    SC.SHORTCUTS.forEach((s) => groups.set(s.group, [...(groups.get(s.group) || []), s]));
+    groups.forEach((items, n) => $('#helpKeys .help-cols').appendChild(helpGroup(n, items.map((s) => helpRow(s.label, helpKeys(s))))));
+    api.version().then((v) => { $('.help-foot', card).textContent = `버전 ${v}` + (state.update ? ` · 새 버전 ${state.update} 준비됨` : ''); });
+    const find = $('#helpFind');
+    const tab = (t) => {
+      $$('[data-help]', card).forEach((b) => b.classList.toggle('on', b.dataset.help === t));
+      $('#helpUse').hidden = t !== 'use'; $('#helpKeys').hidden = find.hidden = t !== 'keys';
+      $('.help-body', card).scrollTop = 0;
+      if (t === 'keys') find.focus();
+    };
+    $$('[data-help]', card).forEach((b) => b.addEventListener('click', () => tab(b.dataset.help)));
+    $('.close', card).addEventListener('click', () => toggleHelp(false));
+    find.addEventListener('input', () => {
+      const q = find.value.replace(/\s/g, '').toLowerCase();
+      let any = false;
+      $$('#helpKeys .help-cols > div').forEach((g) => {
+        const all = $('h3', g).textContent.replace(/\s/g, '').toLowerCase().includes(q);
+        let n = 0;
+        $$('.help-row', g).forEach((x) => { const ok = all || x.textContent.replace(/\s/g, '').toLowerCase().includes(q); x.hidden = !ok; if (ok) n++; });
+        g.hidden = !n; any = any || !!n;
       });
-      cols.appendChild(c);
+      $('.help-none', card).hidden = any;
     });
-    card.appendChild(cols);
-    const tips = el('div');
-    tips.innerHTML = '<h4 style="color:#1d4ed8;margin:14px 0 0">마우스 사용법</h4><ul>' +
-      '<li>캡처 화면을 <b>드래그</b> → 네모칸 + 번호 + 설명칸이 자동으로 생겨요.</li>' +
-      '<li>네모칸을 끌면 이동, 모서리·가장자리 점을 끌면 크기 조절. <b>Shift+드래그</b>는 기존 칸 위에서도 새 칸 그리기.</li>' +
-      '<li>설명칸 왼쪽의 동그란 <b>번호</b>를 눌러 숫자를 고치면 다른 칸과 번호가 서로 바뀌어요.</li>' +
-      '<li>설명이 짧거나 글씨를 줄이면 설명칸이 <b>자동으로 작아지고</b> 캡처 그림이 더 크게 보여요. 설명칸과 그림 사이의 <b>손잡이를 끌어</b> 자유롭게 줄이고 늘릴 수 있어요 (더블클릭: 자동으로 되돌리기).</li>' +
-      '<li>제목·설명 칸을 누르면 위쪽에 <b>글씨 모양 막대</b>(글꼴·크기·굵게·기울임·밑줄·취소선·색)가 나와요.</li>' +
-      '<li><b>글상자 · 화살표 · 번호 없는 메모</b>: 오른쪽 그리기 도구(Alt+7 / Alt+8 / Alt+9)로 화면 안에 "여기서 스크롤 ↓" 같은 설명을 넣어요. <b>기호 ▾</b>(Alt+Y)로 → ✔ ① 등을 넣을 수 있고 <b>-&gt;</b> 는 → 로 바뀌어요. 글상자·참고 칸을 누르면 위쪽 <b>글씨 모양 막대</b>로 그 칸의 글꼴·크기·굵기·밑줄·색을 따로 바꿀 수 있어요 (설명칸은 <b>이 칸만</b>, Alt+0).</li>' +
-      '<li>위쪽에 쌓인 페이지를 <b>한 번 클릭</b>하면 <b>보기만</b> 돼요 (← → 로 넘겨 보기). <b>더블클릭</b>이나 <b>Enter</b> 로 수정하고, 카드를 <b>끌어서 순서 바꾸기</b>, <b>✕</b> 로 삭제, 카드 아래쪽 <b>손잡이</b>로 카드 크기 조절 (Ctrl+마우스 휠도 가능).</li>' +
-      '<li><b>배경 · 워터마크</b>(Ctrl+Shift+B)에서 로고·글씨 크기와 진하기를 숫자로 입력하고, 미리보기나 편집 화면에서 <b>끌어서</b> 위치를 정해요.</li>' +
-      '<li>위쪽 <b>탭</b>으로 은행·엑셀 등 여러 화면을 오가며 캡처할 수 있어요. 탭을 더블클릭하면 이름을 바꿀 수 있어요.</li>' +
-      '<li><b>다른 프로그램 화면 찍기</b>(Ctrl+Shift+E): 은행처럼 보안프로그램이 필요한 사이트는 크롬에서 열고, 이걸 누른 뒤 <b>F8</b> 로 찍어요. 드래그로 영역을 고르고 Enter 는 화면 전체, Esc 는 취소. 그림 파일은 창에 끌어다 놓거나 Ctrl+Shift+V 로 붙여넣어도 돼요.</li>' +
-      '<li>내보내기 전에 <b>종이</b>를 고를 수 있어요: 가로 한 장씩(Alt+Shift+1) / <b>A4 세로 2장씩</b>(Alt+Shift+2, 인쇄용). 화면 색은 <b>Ctrl+Shift+L</b> 로 자동·밝게·어둡게.</li>' +
-      '<li><b>☆ 즐겨찾기</b>로 자주 가는 사이트를 넣어 두고 한 번에 이동해요 (Alt+숫자).</li>' +
-      '<li>작업·저장·내보내기 파일은 모두 오른쪽 아래 <b>작업 저장 위치</b> 폴더에 모여요. 폴더 째로 복사해 두면 백업이 끝나요.</li></ul>';
-    card.appendChild(tips);
   }
   const helpOpen = () => !$('#help').hidden;
-  function toggleHelp(force) { const h = $('#help'); h.hidden = force === undefined ? !h.hidden : !force; }
+  function toggleHelp(force) { const h = $('#help'); h.hidden = force === undefined ? !h.hidden : !force; if (h.hidden) focusWeb(); else h.focus(); }
   $('#help').addEventListener('click', (e) => { if (e.target.id === 'help') toggleHelp(false); });
 
   /* ───────────────────────── 동작(단축키 · 버튼 공통) ───────────────────────── */
@@ -1763,7 +1817,7 @@
     /* 완성된 페이지 */
     prevPage: () => stepPage(-1),
     nextPage: () => stepPage(1),
-    editPage: () => { if (state.sel >= 0) enterEdit(state.project.pages[state.sel], state.sel); else toast('위쪽에서 수정할 페이지를 먼저 고르세요 (Ctrl+PgUp / PgDn)', 'warn'); },
+    editPage: () => { if (state.sel >= 0) enterEdit(state.project.pages[state.sel], state.sel); else toast('왼쪽에서 수정할 페이지를 먼저 고르세요 (Ctrl+PgUp / PgDn)', 'warn'); },
     movePageLeft: () => movePage(-1),
     movePageRight: () => movePage(1),
     deletePage: () => { if (state.sel >= 0) deletePageAt(state.sel); },
@@ -1779,7 +1833,7 @@
       if (state.curIndex < 0) { pages.push(page); state.sel = pages.length - 1; } else { pages[state.curIndex] = page; state.sel = state.curIndex; }
       state.lastTitle = page.title;
       leaveEdit(); autosave();
-      toast(`${state.sel + 1}번째 페이지로 쌓였어요 ✔  계속 웹페이지를 조작하세요`, 'ok');
+      toast(`${state.sel + 1}번째 페이지로 쌓였어요`, 'ok');
     },
     cancel: () => {
       if (state.mode !== 'edit') return;
@@ -1945,7 +1999,7 @@
 
   function setTool(t) {
     state.tool = t; updatePanel();
-    if (t === 'label') toast('화면을 드래그해 글상자를 그리세요 (클릭만 해도 만들어져요). 글을 쓰다가 위쪽 「기호」로 ← ↓ 같은 화살표도 넣을 수 있어요');
+    if (t === 'label') toast('화면을 드래그해 글상자를 그리세요 (클릭만 해도 만들어져요). → ✔ 같은 기호는 위쪽 「기호」에 있어요');
     else if (t === 'arrow') toast('화면에서 시작점부터 끝점(화살표 머리 쪽)까지 드래그하세요');
   }
   /* ── 기호 넣기: 화살표 · 별 · 체크 등 (→ 는 키보드로 '->' 만 쳐도 바뀌어요) ── */
@@ -2037,27 +2091,39 @@
     try { const r = fn(combo); if (r && r.catch) r.catch((e) => toast(String(e.message || e), 'err')); } catch (e) { toast(String(e.message || e), 'err'); }
   }
 
+  const KEEP_MENU = ['sheetWide', 'sheetA4', 'toggleTheme', 'thumbSmaller', 'thumbBigger'];
   /* 버튼 클릭 — 포커스를 빼앗지 않도록 mousedown 은 막는다 */
-  ['#panel', '#toolbar', '#strip', '#tabbar', '#fmtbar'].forEach((sel) => $(sel).addEventListener('mousedown', (e) => { if (e.target.closest('.btn, .tbtn')) e.preventDefault(); }));
+  ['#topbar', '#panel', '#toolbar', '#strip', '#tabbar', '#fmtbar', '#dock', '.menu'].forEach((sel) => $$(sel).forEach((x) => x.addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); })));
   document.addEventListener('click', (e) => {
+    const m = e.target.closest('[data-menu]');
+    if (m) { hideTip(); openMenu(m.getAttribute('aria-expanded') === 'true' ? null : m.dataset.menu); return; }
     const b = e.target.closest('[data-act]');
-    if (b && !b.classList.contains('off')) run(b.dataset.act);
+    if (!b || b.classList.contains('off')) return;
+    if (b.closest('.menu') && !KEEP_MENU.includes(b.dataset.act)) openMenu(null);      // 종이 · 색상처럼 바로 이어서 고르는 것은 메뉴를 열어 둔다
+    run(b.dataset.act);
   });
 
   /* 키보드 */
   window.addEventListener('keydown', (e) => {
     const t = e.target;
     const inField = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+    if (e.key === 'Alt') { if (!e.repeat) showKeys(true); e.preventDefault(); return; }
+    if (menuOpen() && e.key === 'Escape') { openMenu(null); e.preventDefault(); return; }
     if (helpOpen() && (e.key === 'Escape' || e.key === 'F1')) { toggleHelp(false); e.preventDefault(); return; }
     const ev = { key: e.key, code: e.code, ctrl: e.ctrlKey, shift: e.shiftKey, alt: e.altKey, meta: e.metaKey };
     const id = SC.find(ev, state.dialog || state.mode, inField);
     if (!id) return;
+    openMenu(null);
     if ((id === 'cancel' || id === 'styleClose') && inField) { t.blur(); e.preventDefault(); return; }   // 입력칸에서는 Esc 로 먼저 빠져나온다
     e.preventDefault();
     if (e.repeat && !['undo', 'redo', 'nextBox', 'prevBox', 'nextPage', 'prevPage', 'tabNext', 'tabPrev'].includes(id)) return;
     run(id, SC.combo(ev));
   }, true);
-  api.onShortcut((id, combo) => run(id, combo));
+  window.addEventListener('keyup', (e) => { if (e.key === 'Alt') showKeys(false); }, true);
+  window.addEventListener('blur', () => { showKeys(false); hideTip(); });
+  window.addEventListener('mousemove', (e) => { if (!e.altKey && document.body.classList.contains('keys-on')) showKeys(false); });      // 떼는 신호를 놓쳐도 남지 않게
+  api.onAlt(showKeys);                                 // 웹페이지 안에 커서가 있을 때
+  api.onShortcut((id, combo) => { showKeys(false); openMenu(null); run(id, combo); });
   api.onBeforeClose(askQuit);
   /* 자동 업데이트: 새 버전이 준비되면 알리고, 누르면 지금 작업을 저장한 뒤 다시 시작해서 설치한다 */
   api.onUpdate(async (kind, v) => {
@@ -2106,5 +2172,5 @@
   })();
 
   // 테스트/디버그용
-  window.__mm = { loadProject, applyWorkspace, getWorkspace, enterView, state, run, actions, buildExportModel, setImageSetting, applyLogo, settingsChanged, layoutOf, ensureImage, projectJson, askQuit };
+  window.__mm = { loadProject, applyWorkspace, getWorkspace, enterView, state, run, actions, buildExportModel, setImageSetting, applyLogo, settingsChanged, layoutOf, ensureImage, projectJson, askQuit, showKeys, openMenu };
 })();
