@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-src 'self'">
+  <title>매뉴얼 메이커</title>
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<script src="icons.js"></script>
+<div id="app" data-mode="browse">
+
+  <!-- 맨 위: 매뉴얼 이름 · 저장 · 내보내기 -->
+  <header id="topbar">
+    <span class="logo" aria-hidden="true">1</span>
+    <input id="manualTitle" type="text" value="새 매뉴얼" spellcheck="false" aria-label="매뉴얼 제목" data-tip="매뉴얼 제목" data-tipkeys="manualTitle"><kbd data-keys="manualTitle"></kbd>
+    <span class="grow"></span>
+    <button class="btn quiet" data-act="save"><svg class="ico"><use href="#i-save"/></svg><span class="lbl">저장</span><span class="keys" data-keys="save"></span></button>
+    <button class="btn quiet" data-act="styleOpen"><svg class="ico"><use href="#i-palette"/></svg><span class="lbl">배경 · 워터마크</span><i id="styleState" hidden></i><span class="keys" data-keys="styleOpen"></span></button>
+    <button class="btn quiet icon" data-menu="moreMenu" data-tip="더 보기" aria-haspopup="menu" aria-expanded="false"><svg class="ico"><use href="#i-more"/></svg></button>
+    <button class="btn solid" data-menu="exportMenu" aria-haspopup="menu" aria-expanded="false"><svg class="ico"><use href="#i-share"/></svg><span class="lbl">내보내기</span><svg class="ico sm"><use href="#i-chev"/></svg></button>
+  </header>
+
+  <!-- 왼쪽: 완성된 페이지가 위에서부터 쌓입니다 -->
+  <nav id="strip" aria-label="완성된 페이지">
+    <div class="strip-head">페이지 <span id="pageCount"></span></div>
+    <div id="thumbs"></div>
+    <div id="pageTools" hidden>
+      <button class="tbtn" data-act="editPage" data-tip="이 페이지 수정"><svg class="ico"><use href="#i-pencil"/></svg><kbd data-keys="editPage"></kbd></button>
+      <button class="tbtn" data-act="movePageLeft" data-tip="위로 옮기기"><svg class="ico"><use href="#i-up"/></svg><kbd data-keys="movePageLeft"></kbd></button>
+      <button class="tbtn" data-act="movePageRight" data-tip="아래로 옮기기"><svg class="ico"><use href="#i-dn"/></svg><kbd data-keys="movePageRight"></kbd></button>
+      <button class="tbtn" data-act="deletePage" data-tip="이 페이지 삭제"><svg class="ico"><use href="#i-trash"/></svg><kbd data-keys="deletePage"></kbd></button>
+    </div>
+    <div id="stripGrip" data-tip="끌어서 페이지 목록 너비 조절 (더블클릭: 원래대로)"></div>
+  </nav>
+
+  <!-- 웹페이지 탭 (은행, 엑셀 등 여러 화면을 오가며 캡처) -->
+  <div id="tabbar">
+    <div id="tabs"></div>
+    <button class="tbtn" data-act="tabNew" data-tip="새 탭"><svg class="ico"><use href="#i-plus"/></svg><kbd data-keys="tabNew"></kbd></button>
+    <span hidden><kbd data-keys="tabNext"></kbd><kbd data-keys="tabPrev"></kbd><kbd data-keys="tabJump"></kbd><kbd data-keys="tabClose"></kbd><kbd data-keys="tabRename"></kbd></span>
+  </div>
+
+  <!-- 웹페이지 조작 도구줄 -->
+  <div id="toolbar">
+    <button class="tbtn" data-act="back" data-tip="뒤로"><svg class="ico"><use href="#i-back"/></svg><kbd data-keys="back"></kbd></button>
+    <button class="tbtn" data-act="forward" data-tip="앞으로"><svg class="ico"><use href="#i-fwd"/></svg><kbd data-keys="forward"></kbd></button>
+    <button class="tbtn" data-act="reload" data-tip="새로고침"><svg class="ico"><use href="#i-reload"/></svg><kbd data-keys="reload"></kbd></button>
+    <button class="tbtn" data-act="home" data-tip="시작 화면"><svg class="ico"><use href="#i-home"/></svg><kbd data-keys="home"></kbd></button>
+    <div class="urlbox">
+      <input id="url" type="text" placeholder="웹페이지 주소를 입력하고 Enter" spellcheck="false" aria-label="웹페이지 주소"><kbd data-keys="urlFocus"></kbd>
+      <button class="tbtn" data-act="favToggle" data-tip="즐겨찾기에 넣기 / 빼기" id="favStar"><svg class="ico"><use href="#i-star"/></svg><kbd data-keys="favToggle"></kbd></button>
+    </div>
+    <div class="zoombar">
+      <button class="tbtn" data-act="zoomOut" data-tip="웹페이지 작게 (한 화면에 더 많이 담겨요)"><svg class="ico"><use href="#i-minus"/></svg><kbd data-keys="zoomOut"></kbd></button>
+      <button class="tbtn zoomval" data-act="zoomReset" data-tip="원래 크기로"><span id="zoomLbl">100%</span><kbd data-keys="zoomReset"></kbd></button>
+      <button class="tbtn" data-act="zoomIn" data-tip="웹페이지 크게"><svg class="ico"><use href="#i-plus"/></svg><kbd data-keys="zoomIn"></kbd></button>
+    </div>
+  </div>
+
+  <!-- 즐겨찾기 막대 (즐겨찾기가 있을 때만 보임) -->
+  <div id="favbar" hidden><div id="favs"></div><kbd data-keys="favJump" data-text="Alt+1~9"></kbd></div>
+
+  <!-- 편집 중 글씨 모양 막대: 제목/설명 칸에 들어가면 그 칸의 글씨 모양을 바꿔요 -->
+  <div id="fmtbar">
+    <div class="seg fmtseg">
+      <button class="btn" data-act="fmtTitle" data-tip="제목 글씨 전체"><span class="lbl">제목</span><span class="keys" data-keys="fmtTitle"></span></button>
+      <button class="btn" data-act="fmtNote" data-tip="모든 설명칸의 글씨"><span class="lbl">설명 전체</span><span class="keys" data-keys="fmtNote"></span></button>
+      <button class="btn" data-act="fmtItem" data-tip="지금 선택한 칸 하나의 글씨"><span class="lbl">이 칸만</span><span class="keys" data-keys="fmtItem"></span></button>
+    </div>
+    <small id="fmtWho"></small>
+    <i class="sep"></i>
+    <select id="fmtFontSel" aria-label="글꼴" data-tip="글꼴" data-tipkeys="fmtFont"></select><kbd data-keys="fmtFont"></kbd>
+    <div class="fm-grp">
+      <button class="tbtn" data-act="fmtSmaller" data-tip="글씨 작게"><svg class="ico"><use href="#i-minus"/></svg><kbd data-keys="fmtSmaller"></kbd></button>
+      <b id="fmtSize">18</b>
+      <button class="tbtn" data-act="fmtBigger" data-tip="글씨 크게"><svg class="ico"><use href="#i-plus"/></svg><kbd data-keys="fmtBigger"></kbd></button>
+    </div>
+    <i class="sep"></i>
+    <div class="fm-grp">
+      <button class="tbtn fm-b" data-act="fmtBold" data-tip="굵게"><span>가</span><kbd data-keys="fmtBold"></kbd></button>
+      <button class="tbtn fm-i" data-act="fmtItalic" data-tip="기울임"><span>가</span><kbd data-keys="fmtItalic"></kbd></button>
+      <button class="tbtn fm-u" data-act="fmtUnderline" data-tip="밑줄"><span>가</span><kbd data-keys="fmtUnderline"></kbd></button>
+      <button class="tbtn fm-s" data-act="fmtStrike" data-tip="취소선"><span>가</span><kbd data-keys="fmtStrike"></kbd></button>
+      <button class="tbtn" data-act="fmtColor" data-tip="글씨 색 (누를 때마다 다음 색)"><i id="fmtColorSw"></i><kbd data-keys="fmtColor"></kbd></button>
+    </div>
+    <i class="sep"></i>
+    <button class="tbtn wide" data-act="fmtSymbols" data-tip="→ ✔ ① 같은 기호 넣기"><span>기호</span><svg class="ico sm"><use href="#i-chev"/></svg><kbd data-keys="fmtSymbols"></kbd></button>
+    <button class="tbtn" data-act="fmtReset" data-tip="이 칸의 글씨를 기본으로"><svg class="ico"><use href="#i-reset"/></svg><kbd data-keys="fmtReset"></kbd></button>
+  </div>
+
+  <div id="symMenu" hidden></div>
+
+  <main id="stagewrap">
+    <div id="webwrap"></div>
+    <div id="editor">
+      <div id="sheetHost" tabindex="-1"><div id="sheetScale"><div id="sheet"></div></div></div>
+    </div>
+    <div id="toast" role="status" hidden></div>
+  </main>
+
+  <!-- 가운데 아래: 지금 화면에서 할 일 -->
+  <footer id="dock">
+    <div class="dk" data-modes="browse">
+      <div><button class="btn quiet" data-act="captureExternal" data-tip="은행처럼 보안프로그램이 필요한 화면은 크롬에서 열고 F8 로 찍어요"><svg class="ico"><use href="#i-ext"/></svg><span class="lbl">다른 프로그램 찍기</span><span class="keys" data-keys="captureExternal"></span></button></div>
+      <button class="btn primary" data-act="capture"><svg class="ico"><use href="#i-camera"/></svg><span class="lbl">화면 캡처</span><span class="keys always" data-keys="capture"></span></button>
+      <div><button class="btn quiet" data-act="importImage" data-tip="그림 파일로 페이지 만들기"><svg class="ico"><use href="#i-image"/></svg><span class="lbl">그림 파일</span><span class="keys" data-keys="importImage"></span></button><button class="btn quiet" data-act="pasteImage" data-tip="복사한 그림으로 페이지 만들기"><svg class="ico"><use href="#i-clip"/></svg><span class="lbl">붙여넣기</span><span class="keys" data-keys="pasteImage"></span></button></div>
+    </div>
+    <div class="dk" data-modes="edit">
+      <div><button class="btn quiet" data-act="undo"><svg class="ico"><use href="#i-undo"/></svg><span class="lbl">실행취소</span><span class="keys" data-keys="undo"></span></button><button class="btn quiet" data-act="redo"><svg class="ico"><use href="#i-redo"/></svg><span class="lbl">다시실행</span><span class="keys" data-keys="redo"></span></button></div>
+      <button class="btn primary" data-act="done"><svg class="ico"><use href="#i-check"/></svg><span class="lbl">완료</span><span class="keys always" data-keys="done"></span></button>
+      <div><button class="btn quiet" data-act="cancel" data-tip="편집한 내용을 버리고 돌아가기"><svg class="ico"><use href="#i-x"/></svg><span class="lbl">취소</span><span class="keys" data-keys="cancel"></span></button></div>
+    </div>
+    <div class="dk" data-modes="view">
+      <div><button class="btn quiet" data-act="viewPrev"><svg class="ico"><use href="#i-up"/></svg><span class="lbl">이전</span><span class="keys" data-keys="viewPrev"></span></button><button class="btn quiet" data-act="viewNext"><svg class="ico"><use href="#i-dn"/></svg><span class="lbl">다음</span><span class="keys" data-keys="viewNext"></span></button></div>
+      <button class="btn primary" data-act="viewEdit"><svg class="ico"><use href="#i-pencil"/></svg><span class="lbl">수정하기</span><span class="keys always" data-keys="viewEdit"></span></button>
+      <div><button class="btn quiet danger" data-act="viewDelete"><svg class="ico"><use href="#i-trash"/></svg><span class="lbl">삭제</span><span class="keys" data-keys="viewDelete"></span></button><button class="btn quiet" data-act="viewClose"><svg class="ico"><use href="#i-x"/></svg><span class="lbl">닫기</span><span class="keys" data-keys="viewClose"></span></button></div>
+    </div>
+  </footer>
+
+  <!-- 오른쪽: 편집할 때만 나오는 도구 -->
+  <aside id="panel" aria-label="편집 도구"><div id="panelInner">
+    <section>
+      <h3>그리기</h3>
+      <div class="seg tools">
+        <button class="btn" data-act="toolBox"><svg class="ico"><use href="#i-square"/></svg><span class="lbl">번호칸</span><span class="keys" data-keys="toolBox"></span></button>
+        <button class="btn" data-act="toolLabel"><svg class="ico"><use href="#i-msg"/></svg><span class="lbl">글상자</span><span class="keys" data-keys="toolLabel"></span></button>
+        <button class="btn" data-act="toolArrow"><svg class="ico"><use href="#i-arrow"/></svg><span class="lbl">화살표</span><span class="keys" data-keys="toolArrow"></span></button>
+      </div>
+      <button class="btn line" data-act="addMemo"><svg class="ico"><use href="#i-note"/></svg><span class="lbl">번호 없는 참고 칸</span><span class="keys" data-keys="addMemo"></span></button>
+      <button class="btn line" data-act="renumber"><svg class="ico"><use href="#i-renum"/></svg><span class="lbl">번호 다시 매기기</span><span class="keys" data-keys="renumber"></span></button>
+    </section>
+
+    <section id="selSection">
+      <h3 id="selName">선택한 칸</h3>
+      <p class="hint" id="selHint">화면을 드래그하면 번호가 붙은 네모칸이 생겨요. 칸을 누르면 여기서 고칠 수 있어요.</p>
+      <div id="selTools" hidden>
+        <div class="pair">
+          <button class="btn" data-act="boxNumber"><svg class="ico"><use href="#i-hash"/></svg><span class="lbl">번호</span><span class="keys" data-keys="boxNumber"></span></button>
+          <button class="btn" data-act="color"><i id="swatch"></i><span class="lbl">색</span><span class="keys" data-keys="color"></span></button>
+        </div>
+        <div class="pair">
+          <button class="btn" data-act="prevBox"><svg class="ico"><use href="#i-up"/></svg><span class="lbl">이전 칸</span><span class="keys" data-keys="prevBox"></span></button>
+          <button class="btn" data-act="nextBox"><svg class="ico"><use href="#i-dn"/></svg><span class="lbl">다음 칸</span><span class="keys" data-keys="nextBox"></span></button>
+        </div>
+        <button class="btn line danger" data-act="deleteBox"><svg class="ico"><use href="#i-trash"/></svg><span class="lbl">삭제</span><span class="keys" data-keys="deleteBox"></span></button>
+      </div>
+    </section>
+
+    <section>
+      <h3>설명칸 <small id="noteStatus"></small></h3>
+      <div class="seg">
+        <button class="btn" data-act="layoutBelow"><svg class="ico"><use href="#i-down"/></svg><span class="lbl">아래</span><span class="keys" data-keys="layoutBelow"></span></button>
+        <button class="btn" data-act="layoutLeft"><svg class="ico"><use href="#i-left"/></svg><span class="lbl">왼쪽</span><span class="keys" data-keys="layoutLeft"></span></button>
+        <button class="btn" data-act="layoutRight"><svg class="ico"><use href="#i-right"/></svg><span class="lbl">오른쪽</span><span class="keys" data-keys="layoutRight"></span></button>
+      </div>
+      <div class="pair">
+        <button class="btn" data-act="noteNarrower"><svg class="ico"><use href="#i-narrow"/></svg><span class="lbl">좁게</span><span class="keys" data-keys="noteNarrower"></span></button>
+        <button class="btn" data-act="noteWider"><svg class="ico"><use href="#i-widen"/></svg><span class="lbl">넓게</span><span class="keys" data-keys="noteWider"></span></button>
+      </div>
+    </section>
+
+    <section>
+      <h3>페이지 제목</h3>
+      <button class="btn line" data-act="pageTitle"><svg class="ico"><use href="#i-pencil"/></svg><span class="lbl">제목 쓰기</span><span class="keys" data-keys="pageTitle"></span></button>
+      <button class="btn line switch" role="switch" data-act="toggleTitleReuse"><span class="lbl">이전 제목 이어쓰기</span><i></i><span class="keys" data-keys="toggleTitleReuse"></span></button>
+      <button class="btn line switch" role="switch" data-act="toggleTitleNum" data-tip="제목 뒤에 (1) (2) (3) 을 차례로 붙여요"><span class="lbl">제목에 번호 붙이기</span><i></i><span class="keys" data-keys="toggleTitleNum"></span></button>
+    </section>
+  </div></aside>
+
+  <!-- 메뉴 -->
+  <div id="menuBack" hidden></div>
+  <div id="exportMenu" class="menu" role="menu" tabindex="-1" hidden>
+    <h4>종이</h4>
+    <div class="papers">
+      <button class="paper" data-act="sheetWide"><span class="pp wide"><i></i></span><span class="lbl">가로 한 장씩</span><span class="keys always" data-keys="sheetWide"></span></button>
+      <button class="paper" data-act="sheetA4"><span class="pp a4"><i></i><i></i></span><span class="lbl">A4에 2장씩</span><span class="keys always" data-keys="sheetA4"></span></button>
+    </div>
+    <h4>파일 형식</h4>
+    <button class="mrow" role="menuitem" data-act="exportPdf"><svg class="ico"><use href="#i-pdf"/></svg><span class="lbl">PDF</span><span class="keys always" data-keys="exportPdf"></span></button>
+    <button class="mrow" role="menuitem" data-act="exportPptx"><svg class="ico"><use href="#i-ppt"/></svg><span class="lbl">PowerPoint</span><span class="keys always" data-keys="exportPptx"></span></button>
+    <button class="mrow" role="menuitem" data-act="exportHwpx"><svg class="ico"><use href="#i-hwpx"/></svg><span class="lbl">한글 (HWPX)</span><span class="keys always" data-keys="exportHwpx"></span></button>
+  </div>
+  <div id="moreMenu" class="menu" role="menu" tabindex="-1" hidden>
+    <button class="mrow" role="menuitem" data-act="open"><svg class="ico"><use href="#i-fopen"/></svg><span class="lbl">저장한 매뉴얼 열기</span><span class="keys always" data-keys="open"></span></button>
+    <button class="mrow" role="menuitem" data-act="newProject"><svg class="ico"><use href="#i-fplus"/></svg><span class="lbl">새 매뉴얼</span><span class="keys always" data-keys="newProject"></span></button>
+    <hr>
+    <div class="datadir"><span>저장 폴더</span><code id="dataDir">확인 중…</code></div>
+    <button class="mrow" role="menuitem" data-act="openDataDir"><svg class="ico"><use href="#i-folder"/></svg><span class="lbl">폴더 열기</span><span class="keys always" data-keys="openDataDir"></span></button>
+    <button class="mrow" role="menuitem" data-act="changeDataDir"><svg class="ico"><use href="#i-pencil"/></svg><span class="lbl">폴더 바꾸기</span><span class="keys always" data-keys="changeDataDir"></span></button>
+    <hr>
+    <button class="mrow" role="menuitem" data-act="toggleTheme"><svg class="ico"><use href="#i-auto"/></svg><span class="lbl">화면 색상</span><b id="themeLbl">자동</b><span class="keys always" data-keys="toggleTheme"></span></button>
+    <button class="mrow" role="menuitem" data-act="thumbSmaller"><svg class="ico"><use href="#i-minus"/></svg><span class="lbl">페이지 카드 작게</span><span class="keys always" data-keys="thumbSmaller"></span></button>
+    <button class="mrow" role="menuitem" data-act="thumbBigger"><svg class="ico"><use href="#i-plus"/></svg><span class="lbl">페이지 카드 크게</span><span class="keys always" data-keys="thumbBigger"></span></button>
+    <button class="mrow" role="menuitem" data-act="fullscreen"><svg class="ico"><use href="#i-full"/></svg><span class="lbl">전체화면</span><span class="keys always" data-keys="fullscreen"></span></button>
+    <hr>
+    <button class="mrow" role="menuitem" data-act="help"><svg class="ico"><use href="#i-kbd"/></svg><span class="lbl">도움말</span><span class="keys always" data-keys="help"></span></button>
+  </div>
+
+  <!-- 배경 · 워터마크 설정 창 -->
+  <div id="styleDlg" class="overlay" hidden>
+    <div class="dlg-card">
+      <h2><svg class="ico sm"><use href="#i-palette"/></svg> 배경 · 워터마크</h2>
+      <p class="sub">모든 페이지에 똑같이 들어가고, 다음 매뉴얼에도 이어져요.</p>
+      <div class="dlg-grid">
+        <div class="dlg-col">
+          <h4>배경색 <kbd data-keys="styleBg" data-text="1~6"></kbd></h4>
+          <div id="bgSwatches" class="swatches"></div>
+          <div class="pair">
+            <button class="btn" data-act="styleBgCustom"><span class="lbl"><svg class="ico sm"><use href="#i-palette"/></svg> 직접 고르기</span><span class="keys" data-keys="styleBgCustom"></span></button>
+            <button class="btn" data-act="styleBgImage"><span class="lbl"><svg class="ico sm"><use href="#i-image"/></svg> 배경 그림</span><span class="keys" data-keys="styleBgImage"></span></button>
+          </div>
+          <button class="btn" data-act="styleBgImageClear"><span class="lbl">배경 그림 지우기</span><span class="keys" data-keys="styleBgImageClear"></span></button>
+          <h4>워터마크 <small>미리보기에서 끌어 옮겨요</small></h4>
+          <div class="wmbox">
+            <div class="wmh"><svg class="ico sm"><use href="#i-tag"/></svg> 로고 <small id="logoInfo"></small></div>
+            <div class="pair">
+              <button class="btn" data-act="styleLogo"><span class="lbl">그림 고르기</span><span class="keys" data-keys="styleLogo"></span></button>
+              <button class="btn" data-act="styleLogoClear"><span class="lbl">로고 지우기</span><span class="keys" data-keys="styleLogoClear"></span></button>
+            </div>
+            <div class="nums">
+              <label>너비 <input id="wmLogoW" type="number" min="8" max="2000"> px</label>
+              <button class="btn" data-act="styleLogoOriginal"><span class="lbl">원본 크기로</span><span class="keys" data-keys="styleLogoOriginal"></span></button>
+              <label>진하기 <input id="wmLogoOp" type="number" min="0" max="100"> %</label>
+              <label>위치 X <input id="wmLogoX" type="number"> Y <input id="wmLogoY" type="number"></label>
+            </div>
+          </div>
+          <div class="wmbox">
+            <div class="wmh"><svg class="ico sm"><use href="#i-type"/></svg> 글씨</div>
+            <div class="wmrow"><input id="wmText" type="text" maxlength="60" placeholder="워터마크 글씨 (예: ○○센터 사용설명서)" spellcheck="false"><kbd data-keys="styleWmText"></kbd></div>
+            <div class="nums">
+              <label>크기 <input id="wmTxtSize" type="number" min="8" max="300"> px</label>
+              <button class="btn" data-act="styleTextColor"><span class="lbl"><i id="wmTxtColorSw"></i> 글씨 색</span><span class="keys" data-keys="styleTextColor"></span></button>
+              <label>진하기 <input id="wmTxtOp" type="number" min="0" max="100"> %</label>
+              <label>위치 X <input id="wmTxtX" type="number"> Y <input id="wmTxtY" type="number"></label>
+            </div>
+          </div>
+          <button class="btn" data-act="stylePos"><span class="lbl"><svg class="ico sm"><use href="#i-pin"/></svg> 워터마크를 다음 모서리로</span><span class="keys" data-keys="stylePos"></span></button>
+        </div>
+        <div class="dlg-col">
+          <h4>미리보기</h4>
+          <div id="stylePrev" class="prev"></div>
+          <p class="hint">배경이 어두우면 글씨가 자동으로 밝아져요.</p>
+        </div>
+      </div>
+      <div class="dlg-foot">
+        <button class="btn primary" data-act="styleClose"><span class="lbl">완료</span><span class="keys always" data-keys="styleClose"></span></button>
+      </div>
+    </div>
+  </div>
+  <!-- 종료 전 저장 확인 창 -->
+  <div id="quitDlg" class="overlay" hidden tabindex="-1">
+    <div class="dlg-card small">
+      <h2><svg class="ico sm"><use href="#i-save"/></svg> 저장하고 끝낼까요?</h2>
+      <p class="sub" id="quitMsg"></p>
+      <div class="quit-btns">
+        <button class="btn primary" data-act="quitSave"><span class="lbl">저장하고 끝내기</span><span class="keys always" data-keys="quitSave"></span></button>
+        <button class="btn" data-act="quitDiscard"><span class="lbl">저장 안 하고 끝내기</span><span class="keys always" data-keys="quitDiscard"></span></button>
+        <button class="btn" data-act="quitCancel"><span class="lbl">취소 (계속 작업)</span><span class="keys always" data-keys="quitCancel"></span></button>
+      </div>
+    </div>
+  </div>
+  <input id="bgCustom" type="color" value="#ffffff" hidden>
+  <input id="fileBg" type="file" accept="image/*" hidden>
+  <input id="fileLogo" type="file" accept="image/*" hidden>
+
+  <div id="help" tabindex="-1" hidden><div class="help-card"></div></div>
+  <div id="flash"></div>
+  <div id="busy" hidden><div class="spin"></div><span id="busyMsg">처리 중…</span></div>
+  <div id="measure" aria-hidden="true"></div>
+</div>
+
+<script src="../src/shortcuts.js"></script>
+<script src="../src/layout.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

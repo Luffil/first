@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><title>시작 화면</title>
+<style>
+  @font-face { font-family: 'Pretendard Variable'; font-weight: 45 920; src: url('fonts/PretendardVariable.woff2') format('woff2-variations'); }
+  :root { color-scheme: light dark; --bg: #fff; --ink: #1d1d1f; --mute: #636368; --chip: #f2f2f5; --line: #dcdce2; --brand: #d92c26; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #000; --ink: #f5f5f7; --mute: #98989f; --chip: #2c2c2e; --line: #3a3a3c; --brand: #e0342d; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 32px; background: var(--bg); color: var(--ink); font-family: 'Pretendard Variable', Pretendard, 'Segoe UI', 'Malgun Gothic', system-ui, sans-serif; letter-spacing: -.01em; word-break: keep-all; -webkit-font-smoothing: antialiased; }
+  main { width: min(760px, 100%); }
+  h1 { margin: 0 0 34px; font-size: clamp(26px, 3.4vw, 38px); font-weight: 750; line-height: 1.25; letter-spacing: -.035em; }
+  /* 이 프로그램이 만드는 것 그대로: 번호가 붙은 네모칸 */
+  ol { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px 26px; }
+  li { counter-increment: s; position: relative; border: 2.5px solid var(--brand); padding: 24px 18px 20px; font-size: 14.5px; line-height: 1.6; color: var(--mute); }
+  li::before { content: counter(s); position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 3px var(--bg); color: #fff; font-weight: 800; font-size: 15px; line-height: 30px; text-align: center; }
+  b { display: block; margin-bottom: 4px; font-size: 18px; font-weight: 700; color: var(--ink); letter-spacing: -.02em; }
+  kbd { background: var(--chip); color: var(--ink); border-radius: 6px; padding: 1px 7px; font-family: inherit; font-size: 13px; font-weight: 600; }
+  p { margin: 34px 0 0; font-size: 14px; line-height: 1.7; color: var(--mute); }
+  @media (max-width: 620px) { ol { grid-template-columns: 1fr; } }
+</style></head>
+<body><main>
+  <h1>화면을 찍고, 번호를 붙이면<br>매뉴얼이 됩니다</h1>
+  <ol>
+    <li><b>웹페이지 열기</b>위 주소창에 주소를 넣고 <kbd>Enter</kbd></li>
+    <li><b>화면 캡처</b>원하는 화면에서 <kbd>Insert</kbd></li>
+    <li><b>드래그해서 설명</b>번호와 설명칸이 함께 생겨요</li>
+  </ol>
+  <p>은행처럼 보안프로그램이 필요한 곳은 크롬에서 열고, 아래 <span style="color:var(--ink);font-weight:600">다른 프로그램 찍기</span>를 누르세요.</p>
+</main></body></html>

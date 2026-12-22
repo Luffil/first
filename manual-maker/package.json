@@ -1,0 +1,81 @@
+{
+  "name": "manual-maker",
+  "productName": "매뉴얼 메이커",
+  "version": "1.2.0",
+  "description": "웹페이지를 감싸서 화면을 캡처하고, 번호 박스와 설명을 붙여 PDF / PPT / HWPX 매뉴얼을 만드는 프로그램",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "start:linux": "electron . --no-sandbox",
+    "test": "node test/unit.js && node test/export.js",
+    "test:e2e": "xvfb-run -a node test/e2e.js && xvfb-run -a node test/features.js && xvfb-run -a node test/external.js && xvfb-run -a node test/theme.js && xvfb-run -a node test/layout.js && xvfb-run -a node test/fallback.js",
+    "dist": "electron-builder --win --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11",
+    "jszip": "^3.10.1",
+    "pptxgenjs": "^4.0.1"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "kr.manualmaker.app",
+    "productName": "매뉴얼 메이커",
+    "files": [
+      "main.js",
+      "preload.js",
+      "overlay-preload.js",
+      "src/**",
+      "renderer/**",
+      "export/**",
+      "package.json",
+      "!**/*.map",
+      "!**/*.md",
+      "!node_modules/*/{test,tests,docs,example,examples}/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false
+    },
+    "directories": {
+      "output": "dist"
+    },
+    "asar": true,
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "매뉴얼 메이커",
+      "artifactName": "ManualMaker-Setup.exe",
+      "deleteAppDataOnUninstall": false,
+      "language": "1042"
+    },
+    "electronLanguages": [
+      "ko",
+      "en-US"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Luffil",
+        "repo": "first",
+        "releaseType": "release"
+      }
+    ],
+    "compression": "maximum",
+    "afterPack": "build/afterPack.js"
+  }
+}
